@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Log in — Cortisol</title>
+<meta name="description" content="Log in or create your Cortisol account to sync check-ins, workouts, and goals across devices." />
+<meta name="theme-color" content="#05070c" />
+<meta name="robots" content="noindex" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Ccircle cx='15' cy='15' r='14' fill='%2305070c' stroke='%231fe07c' stroke-width='1.6'/%3E%3Cpath d='M5 16 L10 16 L12 10 L15.5 21 L18 13 L20 16 L25 16' stroke='%232cffa6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root{
+    --bg:#0b0f17;
+    --bg-deep:#05070c;
+    --line:rgba(255,255,255,0.08);
+    --g1:#2cffa6;
+    --g2:#1fe07c;
+    --g3:#b6ff3c;
+    --text:#f3f6fb;
+    --text-dim:#8a93a8;
+    --text-mute:#565f74;
+  }
+  *{ -webkit-tap-highlight-color: transparent; }
+  body{
+    font-family:'Inter', ui-sans-serif, system-ui, sans-serif;
+    color:var(--text);
+    background:var(--bg-deep);
+    min-height:100vh;
+  }
+  .font-display{ font-family:'Plus Jakarta Sans','Inter',sans-serif; }
+  .backdrop{
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+    background:
+      radial-gradient(900px 600px at 8% -10%, rgba(44,255,166,0.14), transparent 60%),
+      radial-gradient(900px 700px at 95% 5%, rgba(182,255,60,0.10), transparent 60%),
+      radial-gradient(1100px 800px at 50% 110%, rgba(31,224,124,0.12), transparent 60%),
+      var(--bg-deep);
+  }
+  .grain{
+    position:fixed; inset:0; z-index:0; pointer-events:none; opacity:.045; mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .glass{
+    background: linear-gradient(155deg, rgba(255,255,255,0.055), rgba(255,255,255,0.015));
+    border:1px solid var(--line);
+    backdrop-filter: blur(14px);
+  }
+  .glass-strong{
+    background: linear-gradient(155deg, rgba(255,255,255,0.075), rgba(255,255,255,0.02));
+    border:1px solid rgba(255,255,255,0.1);
+    backdrop-filter: blur(16px);
+  }
+  .pill{ transition: all .25s ease; }
+  .pill.active{ background:rgba(255,255,255,0.12); color:var(--text); border-color:rgba(255,255,255,0.2); }
+  .pill:not(.active){ color:var(--text-dim); }
+  .authform{ animation: formIn .35s cubic-bezier(.2,.8,.2,1); }
+  @keyframes formIn{ from{ opacity:0; transform:translateY(8px);} to{ opacity:1; transform:translateY(0);} }
+  ::selection{ background: rgba(44,255,166,0.25); }
+
+  .eyebtn{ color:var(--text-mute); transition: color .2s ease; }
+  .eyebtn:hover{ color:var(--text-dim); }
+
+  .strength-bar{ height:4px; border-radius:9999px; background:rgba(255,255,255,0.08); overflow:hidden; }
+  .strength-fill{ height:100%; width:0%; border-radius:9999px; transition: width .25s ease, background-color .25s ease; }
+
+  .field-ok{ border-color: rgba(44,255,166,0.55) !important; }
+  .field-bad{ border-color: rgba(248,113,113,0.55) !important; }
+
+  .toast{
+    position:fixed; left:50%; bottom:28px; transform:translateX(-50%) translateY(12px);
+    opacity:0; pointer-events:none; transition: all .3s cubic-bezier(.2,.8,.2,1); z-index:60;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  .spinner{
+    width:15px; height:15px; border-radius:50%;
+    border:2px solid rgba(5,23,15,0.35); border-top-color:#05170f;
+    animation: spin .7s linear infinite; display:inline-block; vertical-align:-2.5px;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+
+  .link-btn{ color:var(--g1); transition: color .2s ease; }
+  .link-btn:hover{ color:var(--g3); }
+
+  .req-item{ display:flex; align-items:center; gap:6px; font-size:11px; color:var(--text-mute); transition: color .2s ease; }
+  .req-item.met{ color:var(--g1); }
+  .req-item svg{ flex-shrink:0; opacity:.5; transition: opacity .2s ease; }
+  .req-item.met svg{ opacity:1; }
+
+  .capslock-warn{ display:flex; align-items:center; gap:5px; font-size:10.5px; color:#facc15; margin-top:6px; }
+
+  .match-hint{ font-size:10.5px; margin-top:5px; }
+  .match-hint.ok{ color:var(--g1); }
+  .match-hint.bad{ color:#f87171; }
+
+  input:focus-visible, button:focus-visible{ outline:2px solid var(--g1); outline-offset:2px; }
+</style>
+</head>
+<body class="antialiased">
+
+  <div class="backdrop"></div>
+  <div class="grain"></div>
+
+  <section class="relative z-10 min-h-screen flex items-center justify-center px-6 py-16">
+    <div class="w-full max-w-[400px]">
+      <a href="index.html" class="flex items-center justify-center gap-2.5 mb-8">
+        <svg width="30" height="30" viewBox="0 0 30 30" fill="none">
+          <circle cx="15" cy="15" r="14" stroke="url(#lgAuth)" stroke-width="1.4"/>
+          <path d="M5 16 L10 16 L12 10 L15.5 21 L18 13 L20 16 L25 16" stroke="url(#lgAuth)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <defs><linearGradient id="lgAuth" x1="0" y1="0" x2="30" y2="30"><stop offset="0" stop-color="#2cffa6"/><stop offset="1" stop-color="#1fe07c"/></linearGradient></defs>
+        </svg>
+        <span class="font-display font-extrabold tracking-tight text-[18px]">Cortisol</span>
+      </a>
+
+      <div class="glass-strong rounded-[1.75rem] p-7 sm:p-8">
+        <div class="flex items-center gap-0.5 p-1 rounded-full glass mb-7" role="tablist" aria-label="Log in or sign up">
+          <button onclick="switchAuthMode('login')" data-authtab="login" role="tab" aria-selected="true" class="authtab pill active flex-1 px-4 py-2 rounded-full text-[12.5px] font-semibold border border-transparent">Log in</button>
+          <button onclick="switchAuthMode('signup')" data-authtab="signup" role="tab" aria-selected="false" class="authtab pill flex-1 px-4 py-2 rounded-full text-[12.5px] font-semibold border border-transparent">Sign up</button>
+        </div>
+
+        <!-- LOGIN FORM -->
+        <form id="loginForm" class="authform space-y-4" onsubmit="return handleLogin(event)">
+          <div>
+            <label class="text-[11.5px] font-semibold text-[color:var(--text-dim)] block mb-1.5">Email</label>
+            <input required type="email" id="loginEmail" autocomplete="email" placeholder="you@example.com" class="w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-[13.5px] outline-none focus:border-[color:var(--g1)] transition placeholder:text-[color:var(--text-mute)]" />
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-[11.5px] font-semibold text-[color:var(--text-dim)]">Password</label>
+              <button type="button" onclick="openForgot()" class="text-[11px] font-semibold link-btn">Forgot password?</button>
+            </div>
+            <div class="relative">
+              <input required type="password" id="loginPassword" autocomplete="current-password" placeholder="••••••••" class="w-full px-4 py-3 pr-11 rounded-xl bg-white/[0.04] border border-white/10 text-[13.5px] outline-none focus:border-[color:var(--g1)] transition placeholder:text-[color:var(--text-mute)]" />
+              <button type="button" onclick="togglePw('loginPassword', this)" class="eyebtn absolute right-3 top-1/2 -translate-y-1/2" aria-label="Show password">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            <p id="loginCapsWarn" class="hidden capslock-warn" role="status">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l9 8h-5v10H8V10H3z"/></svg>
+              Caps Lock is on
+            </p>
+          </div>
+          <label class="flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" id="rememberMe" checked class="w-3.5 h-3.5 rounded accent-[#1fe07c]" />
+            <span class="text-[12px] text-[color:var(--text-dim)]">Keep me logged in on this browser</span>
+          </label>
+          <p id="loginError" class="hidden text-[12px] text-red-400" role="alert"></p>
+          <button type="submit" id="loginSubmitBtn" class="w-full py-3.5 rounded-2xl font-semibold text-[14px] text-[#05170f] bg-gradient-to-r from-[color:var(--g1)] to-[color:var(--g2)] active:scale-[.98] transition shadow-[0_14px_36px_-10px_rgba(31,224,124,0.55)] disabled:opacity-60">Log in</button>
+        </form>
+
+        <!-- FORGOT PASSWORD FORM -->
+        <form id="forgotForm" class="authform hidden space-y-4" onsubmit="return handleForgot(event)">
+          <p class="text-[12px] text-[color:var(--text-dim)] leading-relaxed">This demo doesn't send reset emails yet, so anyone who knows your account email can reset the password here — don't reuse a real password on this account.</p>
+          <div>
+            <label class="text-[11.5px] font-semibold text-[color:var(--text-dim)] block mb-1.5">Email</label>
+            <input required type="email" id="forgotEmail" autocomplete="email" placeholder="you@example.com" class="w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-[13.5px] outline-none focus:border-[color:var(--g1)] transition placeholder:text-[color:var(--text-mute)]" />
+          </div>
+          <div>
+            <label class="text-[11.5px] font-semibold text-[color:var(--text-dim)] block mb-1.5">New password</label>
+            <div class="relative">
+              <input required minlength="6" type="password" id="forgotPassword" autocomplete="new-password" placeholder="At least 6 characters" class="w-full px-4 py-3 pr-11 rounded-xl bg-white/[0.04] border border-white/10 text-[13.5px] outline-none focus:border-[color:var(--g1)] transition placeholder:text-[color:var(--text-mute)]" />
+              <button type="button" onclick="togglePw('forgotPassword', this)" class="eyebtn absolute right-3 top-1/2 -translate-y-1/2" aria-label="Show password">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            <p id="forgotCapsWarn" class="hidden capslock-warn" role="status">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l9 8h-5v10H8V10H3z"/></svg>
+              Caps Lock is on
+            </p>
+            <div class="strength-bar mt-2"><div id="forgotStrengthFill" class="strength-fill"></div></div>
+          </div>
+          <p id="forgotError" class="hidden text-[12px] text-red-400" role="alert"></p>
+          <button type="submit" id="forgotSubmitBtn" class="w-full py-3.5 rounded-2xl font-semibold text-[14px] text-[#05170f] bg-gradient-to-r from-[color:var(--g1)] to-[color:var(--g2)] active:scale-[.98] transition shadow-[0_14px_36px_-10px_rgba(31,224,124,0.55)] disabled:opacity-60">Reset password</button>
+          <button type="button" onclick="closeForgot()" class="w-full text-center text-[12px] font-semibold text-[color:var(--text-dim)] hover:text-white transition">Back to log in</button>
+        </form>
+
+        <!-- SIGNUP FORM -->
+        <form id="signupForm" class="authform hidden space-y-4" onsubmit="return handleSignup(event)">
+          <div>
+            <label class="text-[11.5px] font-semibold text-[color:var(--text-dim)] block mb-1.5">Full name</label>
+            <input required type="text" id="signupName" autocomplete="name" placeholder="Ava Chen" class="w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-[13.5px] outline-none focus:border-[color:var(--g1)] transition placeholder:text-[color:var(--text-mute)]" />
+          </div>
+          <div>
+            <label class="text-[11.5px] font-semibold text-[color:var(--text-dim)] block mb-1.5">Email</label>
+            <input required type="email" id="signupEmail" autocomplete="email" placeholder="you@example.com" class="w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-[13.5px] outline-none focus:border-[color:var(--g1)] transition placeholder:text-[color:var(--text-mute)]" />
+            <p id="signupEmailHint" class="hidden text-[10.5px] text-red-400 mt-1">Enter a valid email address.</p>
+          </div>
+          <div>
+            <label class="text-[11.5px] font-semibold text-[color:var(--text-dim)] block mb-1.5">Password</label>
+            <div class="relative">
+              <input required minlength="6" type="password" id="signupPassword" autocomplete="new-password" placeholder="At least 6 characters" class="w-full px-4 py-3 pr-11 rounded-xl bg-white/[0.04] border border-white/10 text-[13.5px] outline-none focus:border-[color:var(--g1)] transition placeholder:text-[color:var(--text-mute)]" />
+              <button type="button" onclick="togglePw('signupPassword', this)" class="eyebtn absolute right-3 top-1/2 -translate-y-1/2" aria-label="Show password">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            <p id="signupCapsWarn" class="hidden capslock-warn" role="status">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l9 8h-5v10H8V10H3z"/></svg>
+              Caps Lock is on
+            </p>
+            <div class="strength-bar mt-2"><div id="signupStrengthFill" class="strength-fill"></div></div>
+            <p id="signupStrengthLabel" class="text-[10.5px] text-[color:var(--text-mute)] mt-1"></p>
+            <div class="grid grid-cols-2 gap-x-3 gap-y-1 mt-2.5">
+              <span class="req-item" data-req="len">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"/></svg>
+                6+ characters
+              </span>
+              <span class="req-item" data-req="case">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"/></svg>
+                Upper &amp; lowercase
+              </span>
+              <span class="req-item" data-req="num">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"/></svg>
+                A number
+              </span>
+              <span class="req-item" data-req="sym">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"/></svg>
+                A symbol
+              </span>
+            </div>
+          </div>
+          <div>
+            <label class="text-[11.5px] font-semibold text-[color:var(--text-dim)] block mb-1.5">Confirm password</label>
+            <div class="relative">
+              <input required minlength="6" type="password" id="signupPassword2" autocomplete="new-password" placeholder="••••••••" class="w-full px-4 py-3 pr-11 rounded-xl bg-white/[0.04] border border-white/10 text-[13.5px] outline-none focus:border-[color:var(--g1)] transition placeholder:text-[color:var(--text-mute)]" />
+              <button type="button" onclick="togglePw('signupPassword2', this)" class="eyebtn absolute right-3 top-1/2 -translate-y-1/2" aria-label="Show password">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            <p id="signupMatchHint" class="match-hint"></p>
+          </div>
+          <p id="signupError" class="hidden text-[12px] text-red-400" role="alert"></p>
+          <button type="submit" id="signupSubmitBtn" class="w-full py-3.5 rounded-2xl font-semibold text-[14px] text-[#05170f] bg-gradient-to-r from-[color:var(--g1)] to-[color:var(--g2)] active:scale-[.98] transition shadow-[0_14px_36px_-10px_rgba(31,224,124,0.55)] disabled:opacity-60">Create account</button>
+        </form>
+
+        <!-- toast -->
+        <div id="toast" class="toast glass-strong rounded-full px-5 py-2.5 text-[12.5px] font-medium" role="status" aria-live="polite"></div>
+      </div>
+      <p class="text-center text-[11.5px] text-[color:var(--text-mute)] mt-6">Your account syncs securely to your Cortisol account, so it's available on any device you log into.</p>
+    </div>
+  </section>
+
+<script src="local-backend.js"></script>
+<script>
+(function(){
+  // Accounts, passwords, and app data all live in this browser's
+  // localStorage now (see local-backend.js) -- no server needed. The
+  // `api()` function it defines has the same shape as a fetch-based one
+  // (returns a Promise, throws an Error with .status/.data on failure),
+  // so nothing below needs to know the difference.
+
+  // ============ TABS ============
+  function switchAuthMode(mode){
+    document.querySelectorAll('.authtab').forEach(b=>{
+      const active = b.dataset.authtab === mode;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    document.getElementById('loginForm').classList.toggle('hidden', mode !== 'login');
+    document.getElementById('signupForm').classList.toggle('hidden', mode !== 'signup');
+    document.getElementById('forgotForm').classList.add('hidden');
+    document.getElementById('loginError').classList.add('hidden');
+    document.getElementById('signupError').classList.add('hidden');
+    setTimeout(()=>{
+      const target = document.getElementById(mode === 'login' ? 'loginEmail' : 'signupName');
+      if(target) target.focus();
+    }, 40);
+  }
+  window.switchAuthMode = switchAuthMode;
+
+  function openForgot(){
+    document.getElementById('loginForm').classList.add('hidden');
+    document.getElementById('signupForm').classList.add('hidden');
+    document.getElementById('forgotForm').classList.remove('hidden');
+    document.querySelectorAll('.authtab').forEach(b=>b.classList.remove('active'));
+    const prefill = document.getElementById('loginEmail').value.trim();
+    if(prefill) document.getElementById('forgotEmail').value = prefill;
+    setTimeout(()=> document.getElementById('forgotEmail').focus(), 50);
+  }
+  window.openForgot = openForgot;
+
+  document.addEventListener('keydown', (e)=>{
+    if(e.key === 'Escape' && !document.getElementById('forgotForm').classList.contains('hidden')){
+      closeForgot();
+    }
+  });
+
+  function closeForgot(){
+    document.getElementById('forgotForm').classList.add('hidden');
+    switchAuthMode('login');
+  }
+  window.closeForgot = closeForgot;
+
+  function showAuthError(id, msg){
+    const el = document.getElementById(id);
+    const allErrors = [
+      document.getElementById('loginError'),
+      document.getElementById('signupError'),
+      document.getElementById('forgotError')
+    ];
+    allErrors.forEach(errorEl=>{
+      if(errorEl){
+        errorEl.textContent = '';
+        errorEl.style.display = 'none';
+      }
+    });
+    if(el){
+      el.textContent = msg;
+      el.style.display = 'block';
+    }
+  }
+
+  function showToast(msg){
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(()=> el.classList.remove('show'), 2600);
+  }
+
+  // ============ PASSWORD VISIBILITY ============
+  function togglePw(inputId, btn){
+    const input = document.getElementById(inputId);
+    const showing = input.type === 'text';
+    input.type = showing ? 'password' : 'text';
+    btn.innerHTML = showing
+      ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>'
+      : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3l18 18M10.6 10.6a3 3 0 004.24 4.24M9.9 5.1A11 11 0 0123 12s-1.6 2.8-4.35 4.8M6.2 6.6C3.9 8.1 2 12 2 12s3.6 7 10 7c1.6 0 3-.35 4.2-.95"/></svg>';
+  }
+  window.togglePw = togglePw;
+
+  // ============ CAPS LOCK DETECTION ============
+  function wireCapsLock(inputId, warnId){
+    const input = document.getElementById(inputId);
+    const warn = document.getElementById(warnId);
+    if(!input || !warn) return;
+    const check = (e)=>{
+      const on = typeof e.getModifierState === 'function' && e.getModifierState('CapsLock');
+      warn.classList.toggle('hidden', !on);
+    };
+    input.addEventListener('keyup', check);
+    input.addEventListener('keydown', check);
+    input.addEventListener('blur', ()=> warn.classList.add('hidden'));
+  }
+  wireCapsLock('loginPassword', 'loginCapsWarn');
+  wireCapsLock('signupPassword', 'signupCapsWarn');
+  wireCapsLock('forgotPassword', 'forgotCapsWarn');
+
+  // ============ PASSWORD STRENGTH ============
+  function scorePassword(pw){
+    let score = 0;
+    if(pw.length >= 6) score++;
+    if(pw.length >= 10) score++;
+    if(/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score++;
+    if(/[0-9]/.test(pw)) score++;
+    if(/[^A-Za-z0-9]/.test(pw)) score++;
+    return score; // 0-5
+  }
+  function renderStrength(pw, fillEl, labelEl){
+    const score = scorePassword(pw);
+    const pct = pw.length ? Math.min(100, (score / 5) * 100) : 0;
+    fillEl.style.width = pct + '%';
+    let color = '#f87171', label = 'Weak';
+    if(score >= 4){ color = '#2cffa6'; label = 'Strong'; }
+    else if(score >= 2){ color = '#b6ff3c'; label = 'Okay'; }
+    fillEl.style.background = color;
+    if(labelEl) labelEl.textContent = pw.length ? label + ' password' : '';
+  }
+  const signupPwInput = document.getElementById('signupPassword');
+  const signupFill = document.getElementById('signupStrengthFill');
+  const signupLabel = document.getElementById('signupStrengthLabel');
+  const signupSubmitBtn = document.getElementById('signupSubmitBtn');
+  const reqEls = {
+    len: document.querySelector('[data-req="len"]'),
+    case: document.querySelector('[data-req="case"]'),
+    num: document.querySelector('[data-req="num"]'),
+    sym: document.querySelector('[data-req="sym"]')
+  };
+  function updateRequirements(pw){
+    const checks = {
+      len: pw.length >= 6,
+      case: /[A-Z]/.test(pw) && /[a-z]/.test(pw),
+      num: /[0-9]/.test(pw),
+      sym: /[^A-Za-z0-9]/.test(pw)
+    };
+    Object.keys(checks).forEach(k => reqEls[k].classList.toggle('met', checks[k]));
+    return checks.len; // only length is a hard requirement to submit; rest are guidance
+  }
+  signupPwInput.addEventListener('input', ()=>{
+    renderStrength(signupPwInput.value, signupFill, signupLabel);
+    updateRequirements(signupPwInput.value);
+  });
+
+  // live email format validation
+  function wireEmailCheck(inputId, hintId){
+    const input = document.getElementById(inputId);
+    const hint = hintId ? document.getElementById(hintId) : null;
+    input.addEventListener('input', ()=>{
+      if(!input.value){ input.classList.remove('field-ok','field-bad'); if(hint) hint.classList.add('hidden'); return; }
+      const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.value);
+      input.classList.toggle('field-ok', valid);
+      input.classList.toggle('field-bad', !valid);
+      if(hint) hint.classList.toggle('hidden', valid);
+    });
+  }
+  wireEmailCheck('signupEmail', 'signupEmailHint');
+  wireEmailCheck('loginEmail', null);
+  wireEmailCheck('forgotEmail', null);
+
+  const forgotPwInput = document.getElementById('forgotPassword');
+  const forgotFill = document.getElementById('forgotStrengthFill');
+  forgotPwInput.addEventListener('input', ()=> renderStrength(forgotPwInput.value, forgotFill, null));
+
+  // live confirm-password match highlighting
+  const signupPw2Input = document.getElementById('signupPassword2');
+  const signupMatchHint = document.getElementById('signupMatchHint');
+  function checkMatch(){
+    if(!signupPw2Input.value){
+      signupPw2Input.classList.remove('field-ok','field-bad');
+      signupMatchHint.textContent = '';
+      signupMatchHint.classList.remove('ok','bad');
+      return;
+    }
+    const ok = signupPw2Input.value === signupPwInput.value;
+    signupPw2Input.classList.toggle('field-ok', ok);
+    signupPw2Input.classList.toggle('field-bad', !ok);
+    signupMatchHint.textContent = ok ? 'Passwords match' : "Passwords don't match yet";
+    signupMatchHint.classList.toggle('ok', ok);
+    signupMatchHint.classList.toggle('bad', !ok);
+  }
+  signupPw2Input.addEventListener('input', checkMatch);
+  signupPwInput.addEventListener('input', checkMatch);
+
+  // ============ LOGIN LOCKOUT ============
+  // This build talks to local-backend.js, which has no lockout/rate-limiting
+  // logic (see README — left out on purpose for the demo). This function is
+  // dormant here: it only activates if a backend starts returning HTTP 429
+  // with a remainingMs field, which happens in the server-backed build
+  // (public/), not in this standalone one.
+  let lockoutTimer = null;
+  function lockLoginUI(remainingMs){
+    const btn = document.getElementById('loginSubmitBtn');
+    btn.disabled = true;
+    const tick = ()=>{
+      const secs = Math.ceil(remainingMs / 1000);
+      if(secs <= 0){
+        btn.disabled = false;
+        btn.textContent = 'Log in';
+        clearInterval(lockoutTimer);
+        return;
+      }
+      btn.textContent = 'Try again in ' + secs + 's';
+      remainingMs -= 1000;
+    };
+    tick();
+    clearInterval(lockoutTimer);
+    lockoutTimer = setInterval(tick, 1000);
+  }
+
+  // ============ SIGN UP ============
+  async function handleSignup(e){
+    e.preventDefault();
+    const name = document.getElementById('signupName').value.trim();
+    const email = document.getElementById('signupEmail').value.trim().toLowerCase();
+    const pw = document.getElementById('signupPassword').value;
+    const pw2 = document.getElementById('signupPassword2').value;
+    const btn = document.getElementById('signupSubmitBtn');
+
+    if(pw.length < 6){ showAuthError('signupError', 'Password must be at least 6 characters.'); return false; }
+    if(pw !== pw2){ showAuthError('signupError', 'Passwords do not match.'); return false; }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Creating account…';
+
+    try{
+      await api('/api/auth/signup', { method:'POST', body: JSON.stringify({ name, email, password: pw }) });
+      window.location.href = './index.html';
+    }catch(err){
+      btn.disabled = false;
+      btn.textContent = 'Create account';
+      showAuthError('signupError', err.message);
+    }
+    return false;
+  }
+  window.handleSignup = handleSignup;
+
+  // ============ LOG IN ============
+  async function handleLogin(e){
+    e.preventDefault();
+    const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+    const pw = document.getElementById('loginPassword').value;
+    const remember = document.getElementById('rememberMe').checked;
+    const btn = document.getElementById('loginSubmitBtn');
+    const originalLabel = btn.textContent;
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Logging in…';
+
+    try{
+      await api('/api/auth/login', { method:'POST', body: JSON.stringify({ email, password: pw, remember }) });
+      window.location.href = 'index.html';
+    }catch(err){
+      if(err.status === 429 && err.data && err.data.remainingMs){
+        lockLoginUI(err.data.remainingMs);
+      } else {
+        btn.disabled = false;
+        btn.textContent = originalLabel;
+      }
+      showAuthError('loginError', err.message);
+    }
+    return false;
+  }
+  window.handleLogin = handleLogin;
+
+  // ============ FORGOT PASSWORD ============
+  async function handleForgot(e){
+    e.preventDefault();
+    const email = document.getElementById('forgotEmail').value.trim().toLowerCase();
+    const pw = document.getElementById('forgotPassword').value;
+    const btn = document.getElementById('forgotSubmitBtn');
+
+    if(pw.length < 6){ showAuthError('forgotError', 'New password must be at least 6 characters.'); return false; }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Updating…';
+
+    try{
+      await api('/api/auth/forgot-password', { method:'POST', body: JSON.stringify({ email, newPassword: pw }) });
+      closeForgot();
+      document.getElementById('loginEmail').value = email;
+      showToast('Password updated — you can log in now.');
+    }catch(err){
+      showAuthError('forgotError', err.message);
+    }
+    btn.disabled = false;
+    btn.textContent = 'Reset password';
+    return false;
+  }
+  window.handleForgot = handleForgot;
+
+  // If already logged in, skip straight to the app
+  api('/api/auth/me').then((data)=>{
+    if(data.user){
+      window.location.href = 'index.html';
+      return;
+    }
+    // Deep-link support: auth.html?mode=signup opens straight to the sign-up tab
+    const params = new URLSearchParams(window.location.search);
+    if(params.get('mode') === 'signup'){ switchAuthMode('signup'); }
+    else { setTimeout(()=> document.getElementById('loginEmail').focus(), 50); }
+  });
+})();
+</script>
+</body>
+</html>

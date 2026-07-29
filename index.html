@@ -1,0 +1,3008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cortisol — Emotional Fitness OS</title>
+<meta name="description" content="Cortisol is an emotional fitness OS: track stress check-ins and workouts, set recovery goals, and see your patterns over time — synced securely across every device." />
+<meta name="theme-color" content="#05070c" />
+<meta property="og:title" content="Cortisol — Emotional Fitness OS" />
+<meta property="og:description" content="Track stress check-ins and workouts, set recovery goals, and see your patterns over time." />
+<meta property="og:type" content="website" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Ccircle cx='15' cy='15' r='14' fill='%2305070c' stroke='%231fe07c' stroke-width='1.6'/%3E%3Cpath d='M5 16 L10 16 L12 10 L15.5 21 L18 13 L20 16 L25 16' stroke='%232cffa6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root{
+    --bg:#0b0f17;
+    --bg-deep:#05070c;
+    --line:rgba(255,255,255,0.08);
+    --g1:#2cffa6;   /* mint — Stress Control vector */
+    --g2:#1fe07c;   /* emerald — brand core / Recovery vector */
+    --g3:#b6ff3c;   /* lime — Sleep vector */
+    --text:#f3f6fb;
+    --text-dim:#8a93a8;
+    --text-mute:#565f74;
+  }
+  *{ -webkit-tap-highlight-color: transparent; }
+  html{ scroll-behavior:smooth; }
+  body{
+    font-family:'Inter', ui-sans-serif, system-ui, sans-serif;
+    color:var(--text);
+    background:var(--bg-deep);
+    min-height:100vh;
+  }
+  .font-display{ font-family:'Plus Jakarta Sans','Inter',sans-serif; }
+  .tabular{ font-variant-numeric: tabular-nums; }
+
+  .backdrop{
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+    background:
+      radial-gradient(900px 600px at 8% -10%, rgba(44,255,166,0.14), transparent 60%),
+      radial-gradient(900px 700px at 95% 5%, rgba(182,255,60,0.10), transparent 60%),
+      radial-gradient(1100px 800px at 50% 110%, rgba(31,224,124,0.12), transparent 60%),
+      var(--bg-deep);
+  }
+  .grain{
+    position:fixed; inset:0; z-index:0; pointer-events:none; opacity:.045; mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .glass{
+    background: linear-gradient(155deg, rgba(255,255,255,0.055), rgba(255,255,255,0.015));
+    border:1px solid var(--line);
+    backdrop-filter: blur(14px);
+  }
+  .glass-strong{
+    background: linear-gradient(155deg, rgba(255,255,255,0.075), rgba(255,255,255,0.02));
+    border:1px solid rgba(255,255,255,0.1);
+    backdrop-filter: blur(16px);
+  }
+
+  .glow-g1{ box-shadow: 0 0 0 1px rgba(44,255,166,0.25), 0 16px 44px -14px rgba(44,255,166,0.35); }
+  .glow-g2{ box-shadow: 0 0 0 1px rgba(31,224,124,0.28), 0 16px 44px -14px rgba(31,224,124,0.4); }
+  .glow-g3{ box-shadow: 0 0 0 1px rgba(182,255,60,0.25), 0 16px 44px -14px rgba(182,255,60,0.3); }
+
+  .card-hover{ transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s ease, border-color .35s ease; }
+  .card-hover:hover{ transform: translateY(-4px); border-color: rgba(255,255,255,0.18); }
+
+  .scroller{ scrollbar-width:none; -ms-overflow-style:none; }
+  .scroller::-webkit-scrollbar{ display:none; }
+
+  .view{ display:none; }
+  .view.active{ display:block; animation: viewIn .5s cubic-bezier(.2,.8,.2,1); }
+  @keyframes viewIn{ from{ opacity:0; transform:translateY(14px);} to{ opacity:1; transform:translateY(0);} }
+
+  .wave-path{ stroke-dasharray: 1400; stroke-dashoffset: 1400; animation: draw 2.6s cubic-bezier(.3,.8,.3,1) forwards .2s; }
+  @keyframes draw{ to{ stroke-dashoffset:0; } }
+
+  .ring{ transition: stroke-dashoffset 1.5s cubic-bezier(.2,.8,.2,1), opacity .3s ease; }
+  .ring-wrap{ filter: drop-shadow(0 0 16px rgba(44,255,166,0.18)); }
+
+  .live-dot{ position:relative; }
+  .live-dot::after{
+    content:''; position:absolute; inset:-4px; border-radius:9999px;
+    border:1px solid var(--g1); animation: pulse 1.8s ease-out infinite;
+  }
+  @keyframes pulse{ 0%{ transform:scale(.6); opacity:.9;} 100%{ transform:scale(2); opacity:0;} }
+
+  .tip{
+    opacity:0; visibility:hidden; transform:translateY(4px); transition: all .18s ease;
+    /* Same fix as .dropdown: guarantee a solid backing so this can't overlap
+       the row text below it when backdrop-filter blur doesn't render. */
+    background-color: rgba(8,10,16,0.97) !important;
+    box-shadow: 0 12px 30px -10px rgba(0,0,0,0.55);
+  }
+  html.theme-light .tip{ background-color: rgba(238,241,246,0.97) !important; }
+  .rowgroup:hover .tip, .rowgroup.tip-open .tip{ opacity:1; visibility:visible; transform:translateY(0); }
+
+  .pill{ transition: all .25s ease; }
+  .pill.active{ background:rgba(255,255,255,0.12); color:var(--text); border-color:rgba(255,255,255,0.2); }
+  .pill:not(.active){ color:var(--text-dim); }
+
+  .toggle-thumb{ transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+
+  .navlink{ transition: color .2s ease; }
+  .navlink:hover{ color:var(--text); }
+
+  .sidebtn.active{ background:rgba(255,255,255,0.08); border-color:rgba(255,255,255,0.14); color:var(--text); }
+  .sidebtn.active svg{ color:var(--g1); }
+  .sidebtn:not(.active){ color:var(--text-dim); }
+
+  /* ============ STRESS SLIDER ============ */
+  /* accent-color alone doesn't reliably paint a filled track in every
+     browser, so this is styled explicitly with a JS-driven fill (--val,
+     set by updateCheckinValue) instead of depending on it. */
+  .stress-slider{
+    -webkit-appearance:none; appearance:none;
+    width:100%; height:6px; border-radius:9999px; outline:none; cursor:pointer;
+    background: linear-gradient(to right,
+      var(--g1) 0%, var(--g1) var(--val,44%),
+      rgba(255,255,255,0.14) var(--val,44%), rgba(255,255,255,0.14) 100%);
+  }
+  .stress-slider::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none;
+    width:18px; height:18px; border-radius:50%;
+    background:var(--g1); border:3px solid var(--bg-deep);
+    box-shadow:0 0 0 1px rgba(44,255,166,0.5), 0 2px 8px rgba(0,0,0,0.45);
+    cursor:pointer;
+  }
+  .stress-slider::-moz-range-track{ height:6px; border-radius:9999px; background: rgba(255,255,255,0.14); }
+  .stress-slider::-moz-range-progress{ height:6px; border-radius:9999px; background: var(--g1); }
+  .stress-slider::-moz-range-thumb{
+    width:18px; height:18px; border-radius:50%; background:var(--g1);
+    border:3px solid var(--bg-deep); cursor:pointer;
+  }
+
+  .sidebtn:not(.active) svg{ color:var(--text-mute); }
+
+  .dropdown{
+    transition: all .2s ease; transform-origin: top right;
+    /* Solid backing so menu text never overlaps whatever is behind it,
+       even in browsers/contexts where backdrop-filter doesn't render
+       (the .glass-strong tint alone is too faint on its own). */
+    background-color: rgba(8,10,16,0.97);
+    box-shadow: 0 20px 50px -12px rgba(0,0,0,0.6);
+  }
+  html.theme-light .dropdown{ background-color: rgba(238,241,246,0.97); }
+  .dropdown.hidden-menu{ opacity:0; transform:scale(.95) translateY(-6px); pointer-events:none; }
+
+  ::selection{ background: rgba(44,255,166,0.25); }
+
+  /* ============ THEME + ACCESSIBILITY ============ */
+  html.theme-light{
+    --bg:#f3f5f9; --bg-deep:#eef1f6; --line:rgba(10,15,25,0.10);
+    --text:#0d1320; --text-dim:#4d5568; --text-mute:#7a8296;
+  }
+  html.theme-light .backdrop{
+    background:
+      radial-gradient(900px 600px at 8% -10%, rgba(31,224,124,0.10), transparent 60%),
+      radial-gradient(900px 700px at 95% 5%, rgba(182,255,60,0.10), transparent 60%),
+      radial-gradient(1100px 800px at 50% 110%, rgba(31,224,124,0.08), transparent 60%),
+      var(--bg-deep);
+  }
+  html.theme-light .glass{ background: linear-gradient(155deg, rgba(10,15,25,0.045), rgba(10,15,25,0.015)); border:1px solid var(--line); }
+  html.theme-light .glass-strong{ background: linear-gradient(155deg, rgba(10,15,25,0.06), rgba(10,15,25,0.02)); border:1px solid rgba(10,15,25,0.12); }
+  html.theme-light .grain{ opacity:.025; }
+
+  html.a11y-contrast{ --line:rgba(255,255,255,0.22); --text-dim:#c7cede; --text-mute:#9aa2b6; }
+  html.a11y-contrast.theme-light{ --line:rgba(10,15,25,0.28); --text-dim:#20263a; --text-mute:#3b4258; }
+  html.a11y-contrast .glass, html.a11y-contrast .glass-strong{ border-width:1.5px; }
+
+  html.a11y-motion-safe *, html.a11y-motion-safe *::before, html.a11y-motion-safe *::after{
+    animation-duration:0.001ms !important; animation-iteration-count:1 !important;
+    transition-duration:0.001ms !important; scroll-behavior:auto !important;
+  }
+  html.a11y-motion-safe .live-dot::after{ display:none; }
+
+  html.a11y-text-lg{ zoom:1.1; }
+  html.a11y-text-xl{ zoom:1.22; }
+</style>
+</head>
+<body class="antialiased">
+
+  <div class="backdrop"></div>
+  <div class="grain"></div>
+
+  <!-- ============ HEADER ============ -->
+  <header id="mainHeader" class="sticky top-5 z-40 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-7xl mx-auto h-[72px] px-6 sm:px-8 lg:px-10 rounded-full border border-white/[0.09] bg-white/[0.045] backdrop-blur-md bg-opacity-70 shadow-[0_12px_40px_-16px_rgba(0,0,0,0.55)] grid grid-cols-[auto_1fr_auto] items-center gap-10">
+
+      <!-- logo -->
+      <button onclick="switchTab('marketing')" class="flex items-center gap-2.5 shrink-0">
+        <svg width="26" height="26" viewBox="0 0 30 30" fill="none">
+          <circle cx="15" cy="15" r="14" stroke="url(#lg1)" stroke-width="1.4"/>
+          <path d="M5 16 L10 16 L12 10 L15.5 21 L18 13 L20 16 L25 16" stroke="url(#lg1)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <defs><linearGradient id="lg1" x1="0" y1="0" x2="30" y2="30"><stop offset="0" stop-color="#2cffa6"/><stop offset="1" stop-color="#1fe07c"/></linearGradient></defs>
+        </svg>
+        <span class="font-display font-extrabold tracking-tight text-[16px]">Cortisol</span>
+      </button>
+
+      <!-- mid nav links (centered) -->
+      <nav id="navMarketing" class="hidden md:flex items-center justify-center gap-10 text-[12px] font-medium tracking-[0.03em] text-[color:var(--text-dim)]">
+        <a href="#ecosystem" class="navlink">Ecosystem</a>
+        <a href="#capabilities" class="navlink">Capabilities</a>
+        <a href="#reports" class="navlink">Reports</a>
+      </nav>
+
+      <!-- right-side action group -->
+      <div class="flex items-center gap-4 justify-self-end">
+        <div id="marketingCta" class="hidden sm:flex items-center gap-4">
+          <a href="auth.html" class="text-[12.5px] font-medium text-[color:var(--text-dim)] hover:text-white transition">Log in</a>
+          <button onclick="switchTab('dashboard')" class="px-5 py-2.5 rounded-full font-semibold text-[13px] text-[#05170f] bg-gradient-to-r from-[color:var(--g1)] to-[color:var(--g2)] shadow-[0_8px_24px_-8px_rgba(31,224,124,0.55)] active:scale-[.97] transition">
+            Launch Dashboard
+          </button>
+        </div>
+
+        <div id="dashboardActions" class="hidden items-center gap-4 relative">
+          <div class="live-dot w-2 h-2 rounded-full bg-[color:var(--g1)]"></div>
+          <button onclick="toggleProfileMenu()" id="headerAvatar" class="w-9 h-9 rounded-full bg-gradient-to-br from-[color:var(--g2)] to-[color:var(--g3)] flex items-center justify-center font-display font-bold text-[12px] text-[#05170f]">AV</button>
+          <div id="profileMenu" class="dropdown hidden-menu absolute right-0 top-12 w-52 glass-strong rounded-2xl p-2 z-50">
+            <div class="px-3 py-2.5 border-b border-white/[0.08] mb-1">
+              <p id="menuUserName" class="font-display font-semibold text-[13px]">Ava Chen</p>
+              <p id="menuUserSub" class="text-[11px] text-[color:var(--text-mute)] mt-0.5">Mood Band · not connected</p>
+            </div>
+            <button onclick="openProfileSettings()" class="w-full text-left px-3 py-2 rounded-lg text-[12.5px] text-[color:var(--text-dim)] hover:bg-white/[0.06] hover:text-white transition">Profile settings</button>
+            <button onclick="scanForDevice()" class="w-full text-left px-3 py-2 rounded-lg text-[12.5px] text-[color:var(--text-dim)] hover:bg-white/[0.06] hover:text-white transition">Band settings</button>
+            <button onclick="logoutUser()" class="w-full text-left px-3 py-2 rounded-lg text-[12.5px] text-[color:var(--text-dim)] hover:bg-white/[0.06] hover:text-white transition">Sign out</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============ MARKETING VIEW ============ -->
+  <section id="view-marketing" class="view active relative z-10">
+
+    <!-- hero -->
+    <div class="max-w-7xl mx-auto px-6 lg:px-10 pt-16 pb-20 grid lg:grid-cols-2 gap-14 items-center relative overflow-hidden">
+      <svg class="absolute top-10 left-0 w-full h-40 opacity-40 pointer-events-none -z-10" viewBox="0 0 900 140" fill="none" preserveAspectRatio="none">
+        <path class="wave-path" d="M0 90 L120 90 L160 40 L200 120 L240 70 L280 90 L400 90 L440 50 L480 110 L520 75 L560 90 L900 90" stroke="url(#waveGrad)" stroke-width="2" fill="none"/>
+        <defs><linearGradient id="waveGrad" x1="0" y1="0" x2="900" y2="0"><stop offset="0" stop-color="#2cffa6" stop-opacity="0"/><stop offset=".25" stop-color="#2cffa6"/><stop offset=".65" stop-color="#1fe07c"/><stop offset="1" stop-color="#b6ff3c" stop-opacity="0"/></linearGradient></defs>
+      </svg>
+
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full glass text-[11px] font-semibold tracking-[0.14em] text-[color:var(--g1)] uppercase mb-6">
+          Emotional Fitness OS
+        </div>
+        <h1 class="font-display text-[44px] sm:text-[56px] lg:text-[62px] leading-[1.04] font-extrabold tracking-tight mb-6">
+          Train the stress<br/>you <span class="bg-clip-text text-transparent bg-gradient-to-r from-[color:var(--g1)] via-[color:var(--g2)] to-[color:var(--g3)]">can't see.</span>
+        </h1>
+        <p class="text-[16px] sm:text-[17px] leading-relaxed text-[color:var(--text-dim)] max-w-[440px] mb-9">
+          Cortisol pairs the app with the Mood Band to read your nervous system in real time — then teaches it to recover faster.
+        </p>
+        <div class="flex flex-col sm:flex-row gap-3 mb-12">
+          <button onclick="switchTab('dashboard')" class="group px-7 py-3.5 rounded-2xl font-semibold text-[14.5px] text-[#05170f] bg-gradient-to-r from-[color:var(--g1)] to-[color:var(--g2)] flex items-center justify-center gap-2 shadow-[0_14px_36px_-10px_rgba(31,224,124,0.55)] active:scale-[.98] transition">
+            Launch Dashboard
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" class="transition group-hover:translate-x-0.5"><path d="M5 12h14M13 6l6 6-6 6" stroke="#05170f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="px-7 py-3.5 rounded-2xl font-semibold text-[14.5px] glass text-white/90 active:scale-[.98] transition">
+            Pre-order Ecosystem
+          </button>
+        </div>
+        <div class="flex items-center gap-8">
+          <div><p class="font-display font-extrabold text-[22px] text-[color:var(--g1)] tabular">2s</p><p class="text-[11px] text-[color:var(--text-mute)] mt-0.5">Sensor refresh</p></div>
+          <div class="w-px h-9 bg-white/10"></div>
+          <div><p class="font-display font-extrabold text-[22px] text-[color:var(--g2)] tabular">98.4%</p><p class="text-[11px] text-[color:var(--text-mute)] mt-0.5">Signal accuracy</p></div>
+          <div class="w-px h-9 bg-white/10"></div>
+          <div><p class="font-display font-extrabold text-[22px] text-[color:var(--g3)] tabular">7 days</p><p class="text-[11px] text-[color:var(--text-mute)] mt-0.5">Battery life</p></div>
+        </div>
+      </div>
+
+      <div class="relative">
+        <div class="glass-strong rounded-[2rem] p-7 relative overflow-hidden card-hover">
+          <div class="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-[color:var(--g2)]/20 blur-3xl"></div>
+          <div class="flex items-center justify-between mb-6 relative">
+            <div>
+              <p class="text-[11px] uppercase tracking-wider text-[color:var(--text-mute)] font-semibold">The Hardware</p>
+              <p class="font-display font-bold text-[17px] mt-0.5">Mood Band</p>
+            </div>
+            <span class="text-[11px] px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-[color:var(--text-dim)]">Sensors: 6</span>
+          </div>
+          <div class="relative h-40 flex items-center justify-center mb-2">
+            <svg width="280" height="120" viewBox="0 0 220 90" fill="none">
+              <rect x="10" y="30" width="200" height="30" rx="15" stroke="rgba(255,255,255,0.18)" stroke-width="1.4"/>
+              <rect x="78" y="15" width="64" height="60" rx="16" fill="#0d1220" stroke="url(#bandGrad)" stroke-width="1.6"/>
+              <circle cx="110" cy="45" r="17" fill="none" stroke="url(#bandGrad)" stroke-width="2"/>
+              <path d="M101 45 l5 6 l9 -13" stroke="#2cffa6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+              <defs><linearGradient id="bandGrad" x1="78" y1="15" x2="142" y2="75"><stop stop-color="#2cffa6"/><stop offset="1" stop-color="#1fe07c"/></linearGradient></defs>
+            </svg>
+            <div class="absolute top-1 left-2 px-2.5 py-1.5 rounded-lg glass text-[11px] font-medium text-[color:var(--g1)]">EDA · live</div>
+            <div class="absolute bottom-1 right-2 px-2.5 py-1.5 rounded-lg glass text-[11px] font-medium text-[color:var(--g3)]">HRV 68ms</div>
+          </div>
+          <p class="text-[13px] leading-relaxed text-[color:var(--text-dim)]">
+            Optical HR, EDA, and skin-temp sensors sample every two seconds, day and night — no phone required.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ecosystem / device deep-dive -->
+    <div id="ecosystem" class="max-w-7xl mx-auto px-6 lg:px-10 py-16 border-t border-white/[0.06]">
+      <div class="grid lg:grid-cols-2 gap-14 items-center">
+        <div class="order-2 lg:order-1">
+          <p class="text-[11px] uppercase tracking-wider text-[color:var(--g1)] font-semibold mb-3">The Ecosystem</p>
+          <h2 class="font-display font-bold text-[30px] sm:text-[36px] tracking-tight mb-5 leading-tight">One band, one app,<br/>one nervous system score.</h2>
+          <p class="text-[14.5px] leading-relaxed text-[color:var(--text-dim)] max-w-[440px] mb-8">
+            The Mood Band handles sensing. The Cortisol App handles meaning — turning raw biosignals into a stress score you can actually act on, and drills that bring it back down.
+          </p>
+          <div class="space-y-4">
+            <div class="flex gap-3">
+              <div class="w-8 h-8 rounded-lg bg-[color:var(--g1)]/12 flex items-center justify-center text-[color:var(--g1)] shrink-0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M3 12h4l2-7 4 14 2-9 2 5h4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              <div><p class="font-semibold text-[13.5px]">Always-on sensing</p><p class="text-[12.5px] text-[color:var(--text-dim)] mt-0.5">Six sensors sample continuously, so nothing is missed between check-ins.</p></div>
+            </div>
+            <div class="flex gap-3">
+              <div class="w-8 h-8 rounded-lg bg-[color:var(--g2)]/14 flex items-center justify-center text-[color:var(--g2)] shrink-0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3.5 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+              <div><p class="font-semibold text-[13.5px]">One rolling score</p><p class="text-[12.5px] text-[color:var(--text-dim)] mt-0.5">The Cortisol Index compresses every signal into one number you can track.</p></div>
+            </div>
+            <div class="flex gap-3">
+              <div class="w-8 h-8 rounded-lg bg-[color:var(--g3)]/14 flex items-center justify-center text-[color:var(--g3)] shrink-0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 3l1.8 4.8L19 9l-4.5 3.2L15.8 18 12 15l-3.8 3 1.3-5.8L5 9l5.2-1.2L12 3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+              <div><p class="font-semibold text-[13.5px]">Drills that fit the moment</p><p class="text-[12.5px] text-[color:var(--text-dim)] mt-0.5">Recovery protocols are picked from your live state, not a fixed schedule.</p></div>
+            </div>
+          </div>
+        </div>
+        <div class="order-1 lg:order-2 glass rounded-[2rem] p-10 flex items-center justify-center">
+          <svg width="100%" height="220" viewBox="0 0 320 220" fill="none">
+            <ellipse cx="160" cy="180" rx="120" ry="18" fill="#2cffa6" opacity="0.05"/>
+            <rect x="20" y="90" width="280" height="40" rx="20" stroke="rgba(255,255,255,0.14)" stroke-width="1.4"/>
+            <rect x="118" y="60" width="84" height="100" rx="22" fill="#0d1220" stroke="url(#bandGrad2)" stroke-width="2"/>
+            <circle cx="160" cy="110" r="26" fill="none" stroke="url(#bandGrad2)" stroke-width="2.4"/>
+            <path d="M148 110 l8 9 l14 -20" stroke="#2cffa6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            <defs><linearGradient id="bandGrad2" x1="118" y1="60" x2="202" y2="160"><stop stop-color="#2cffa6"/><stop offset="1" stop-color="#b6ff3c"/></linearGradient></defs>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- feature bento -->
+    <div id="capabilities" class="max-w-7xl mx-auto px-6 lg:px-10 py-16 border-t border-white/[0.06]">
+      <p class="text-[11px] uppercase tracking-wider text-[color:var(--g1)] font-semibold mb-3">Capabilities</p>
+      <h2 class="font-display font-bold text-[30px] sm:text-[36px] tracking-tight mb-10 max-w-lg">Built like a health lab, worn like a watch.</h2>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div class="lg:col-span-2 glass rounded-2xl p-6 card-hover hover:glow-g1 cursor-default">
+          <div class="w-10 h-10 rounded-xl bg-[color:var(--g1)]/12 flex items-center justify-center mb-4 text-[color:var(--g1)]">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 12h4l2-7 4 14 2-9 2 5h4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <p class="font-display font-semibold text-[16px] mb-2">Real-Time Biosyncing</p>
+          <p class="text-[13px] leading-relaxed text-[color:var(--text-dim)] max-w-md">Your Mood Band streams heart rate, skin temp, and EDA every two seconds, synced straight to the app.</p>
+        </div>
+
+        <div class="glass rounded-2xl p-6 card-hover hover:glow-g2 cursor-default">
+          <div class="w-10 h-10 rounded-xl bg-[color:var(--g2)]/14 flex items-center justify-center mb-4 text-[color:var(--g2)]">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3.5 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </div>
+          <p class="font-display font-semibold text-[15px] mb-2">Cortisol Indexing</p>
+          <p class="text-[13px] leading-relaxed text-[color:var(--text-dim)]">A rolling score turns raw signals into one number you can act on.</p>
+        </div>
+
+        <div class="glass rounded-2xl p-6 card-hover hover:glow-g3 cursor-default">
+          <div class="w-10 h-10 rounded-xl bg-[color:var(--g3)]/14 flex items-center justify-center mb-4 text-[color:var(--g3)]">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M20 12.5A8.5 8.5 0 1111.5 4a6.8 6.8 0 008.5 8.5z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+          </div>
+          <p class="font-display font-semibold text-[15px] mb-2">Sleep Quality Mapping</p>
+          <p class="text-[13px] leading-relaxed text-[color:var(--text-dim)]">See every stage of sleep, and how last night set today's baseline.</p>
+        </div>
+
+        <div class="glass rounded-2xl p-6 card-hover hover:glow-g1 cursor-default">
+          <div class="w-10 h-10 rounded-xl bg-[color:var(--g1)]/12 flex items-center justify-center mb-4 text-[color:var(--g1)]">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="5" stroke="currentColor" stroke-width="2"/></svg>
+          </div>
+          <p class="font-display font-semibold text-[15px] mb-2">ANS Balance</p>
+          <p class="text-[13px] leading-relaxed text-[color:var(--text-dim)]">Watch fight-or-flight versus rest-and-digest, live.</p>
+        </div>
+
+        <div class="lg:col-span-2 glass rounded-2xl p-6 card-hover hover:glow-g2 cursor-default flex items-center gap-5">
+          <div class="w-10 h-10 rounded-xl bg-[color:var(--g2)]/14 flex items-center justify-center text-[color:var(--g2)] shrink-0">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 3l1.8 4.8L19 9l-4.5 3.2L15.8 18 12 15l-3.8 3 1.3-5.8L5 9l5.2-1.2L12 3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          </div>
+          <div>
+            <p class="font-display font-semibold text-[16px] mb-1.5">AI-Driven Recovery Protocols</p>
+            <p class="text-[13px] leading-relaxed text-[color:var(--text-dim)]">Get a breathing or movement drill picked for the exact moment you're in.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- reports teaser / cta -->
+    <div id="reports" class="max-w-7xl mx-auto px-6 lg:px-10 py-16 border-t border-white/[0.06]">
+      <div class="rounded-[2rem] p-10 sm:p-14 text-center bg-gradient-to-b from-white/[0.06] to-transparent border border-white/10">
+        <p class="text-[11px] uppercase tracking-wider text-[color:var(--g1)] font-semibold mb-3">Weekly Reports</p>
+        <p class="font-display font-bold text-[26px] sm:text-[32px] max-w-xl mx-auto mb-3">Ready to see your baseline?</p>
+        <p class="text-[14px] text-[color:var(--text-dim)] max-w-md mx-auto mb-7">Jump into the live dashboard simulation — no Mood Band required to preview.</p>
+        <button onclick="switchTab('dashboard')" class="px-8 py-3.5 rounded-2xl font-semibold text-[14px] text-[#05170f] bg-white active:scale-[.98] transition">Open Dashboard</button>
+      </div>
+    </div>
+
+    <footer class="max-w-7xl mx-auto px-6 lg:px-10 py-8 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-2">
+        <svg width="20" height="20" viewBox="0 0 30 30" fill="none"><circle cx="15" cy="15" r="14" stroke="url(#lgF)" stroke-width="1.4"/><path d="M5 16 L10 16 L12 10 L15.5 21 L18 13 L20 16 L25 16" stroke="url(#lgF)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/><defs><linearGradient id="lgF" x1="0" y1="0" x2="30" y2="30"><stop offset="0" stop-color="#2cffa6"/><stop offset="1" stop-color="#1fe07c"/></linearGradient></defs></svg>
+        <span class="text-[12.5px] text-[color:var(--text-mute)]">© 2026 Cortisol. All rights reserved.</span>
+      </div>
+      <div class="flex items-center gap-6 text-[12.5px] text-[color:var(--text-mute)]">
+        <a href="#ecosystem" class="navlink">Ecosystem</a>
+        <a href="#capabilities" class="navlink">Capabilities</a>
+        <a href="#" class="navlink">Privacy</a>
+      </div>
+    </footer>
+  </section>
+
+  <!-- ============ DASHBOARD VIEW ============ -->
+  <section id="view-dashboard" class="view relative z-10">
+    <div class="max-w-7xl mx-auto px-6 lg:px-10 py-8 grid lg:grid-cols-[240px_1fr] gap-8">
+
+      <!-- sidebar -->
+      <aside class="hidden lg:block">
+        <div class="sticky top-24 space-y-6">
+          <div class="glass rounded-2xl p-4 flex items-center gap-3">
+            <div id="sidebarAvatar" class="w-11 h-11 rounded-full bg-gradient-to-br from-[color:var(--g2)] to-[color:var(--g3)] flex items-center justify-center font-display font-bold text-[13px] text-[#05170f] shrink-0">AV</div>
+            <div class="min-w-0">
+              <p id="sidebarUserName" class="font-display font-semibold text-[13px] truncate">Ava Chen</p>
+              <p id="sidebarUserSub" class="text-[11px] text-[color:var(--text-mute)] truncate">Mood Band · not connected</p>
+            </div>
+          </div>
+
+          <nav class="space-y-1">
+            <button class="sidenav sidebtn active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-medium border border-transparent" data-panel="overview">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="1.8"/></svg>
+              Overview
+            </button>
+            <button class="sidenav sidebtn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-medium border border-transparent" data-panel="stress">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M3 12h4l2-7 4 14 2-9 2 5h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Stress Zones
+            </button>
+            <button class="sidenav sidebtn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-medium border border-transparent" data-panel="sleep">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M20 12.5A8.5 8.5 0 1111.5 4a6.8 6.8 0 008.5 8.5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+              Sleep Stages
+            </button>
+            <button class="sidenav sidebtn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-medium border border-transparent" data-panel="workouts">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+              Training
+            </button>
+            <button class="sidenav sidebtn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-medium border border-transparent" data-panel="journal">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 4.5A2.5 2.5 0 017.5 2H18a1 1 0 011 1v17a1 1 0 01-1 1H7.5A2.5 2.5 0 015 18.5v-14z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 7h8M8 11h8M8 15h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              Journal
+            </button>
+            <button class="sidenav sidebtn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-medium border border-transparent" data-panel="goals">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="5.2" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg>
+              Goals
+            </button>
+            <button class="sidenav sidebtn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-medium border border-transparent" data-panel="insights">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.6"/></svg>
+              Insights
+            </button>
+            <button class="sidenav sidebtn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-medium border border-transparent" data-panel="settings">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 13a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.9 2.9l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.6V19a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1-1.6 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.9-2.9l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.6-1H4a2 2 0 110-4h.1a1.7 1.7 0 001.6-1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.9-2.9l.1.1a1.7 1.7 0 001.9.3H10a1.7 1.7 0 001-1.6V4a2 2 0 114 0v.1a1.7 1.7 0 001 1.6 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.9 2.9l-.1.1a1.7 1.7 0 00-.3 1.9V10a1.7 1.7 0 001.6 1h.1a2 2 0 110 4h-.1a1.7 1.7 0 00-1.6 1z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+              Settings
+            </button>
+          </nav>
+
+          <div class="glass rounded-2xl p-4">
+            <div class="flex items-center justify-between mb-2">
+              <p class="text-[11px] text-[color:var(--text-mute)] font-semibold uppercase tracking-wide">Mood Band</p>
+              <span id="bandStatusPill" class="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-[color:var(--text-dim)] font-semibold">Not connected</span>
+            </div>
+            <div id="bandBatteryRow" class="hidden items-center gap-2 mb-3">
+              <div class="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                <div id="bandBatteryFill" class="h-full w-0 bg-gradient-to-r from-[color:var(--g1)] to-[color:var(--g2)]"></div>
+              </div>
+              <span id="bandBatteryPct" class="text-[11px] font-semibold tabular">--%</span>
+            </div>
+            <p id="bandDeviceName" class="hidden text-[11.5px] text-[color:var(--text-dim)] mb-3 truncate"></p>
+            <button id="bandConnectBtn" onclick="scanForDevice()" class="w-full py-2.5 rounded-xl font-semibold text-[12px] text-[#05170f] bg-gradient-to-r from-[color:var(--g1)] to-[color:var(--g2)] active:scale-[.98] transition">Scan &amp; Connect</button>
+            <button id="bandForgetBtn" onclick="forgetDevice()" class="hidden w-full py-2 mt-2 rounded-xl font-semibold text-[11.5px] text-[color:var(--text-dim)] bg-white/[0.05] hover:bg-white/[0.1] transition">Forget this device</button>
+            <p id="bandErrorMsg" class="hidden text-[11px] text-red-400 mt-2 leading-snug"></p>
+          </div>
+        </div>
+      </aside>
+
+      <!-- main -->
+      <div class="min-w-0">
+        <div class="flex items-center justify-between mb-6">
+          <div>
+            <p class="text-[12px] text-[color:var(--text-mute)]">Friday, July 24</p>
+            <h2 class="font-display font-bold text-[24px] tracking-tight">Good evening, Ava</h2>
+          </div>
+        </div>
+
+        <!-- sub nav pills (mobile visible too) -->
+        <div class="flex lg:hidden gap-2 overflow-x-auto scroller mb-6">
+          <button class="subpill pill active glass px-4 py-2 rounded-full text-[12.5px] font-semibold whitespace-nowrap border border-white/10" data-panel="overview">Overview</button>
+          <button class="subpill pill glass px-4 py-2 rounded-full text-[12.5px] font-semibold whitespace-nowrap border border-white/10" data-panel="stress">Stress Zones</button>
+          <button class="subpill pill glass px-4 py-2 rounded-full text-[12.5px] font-semibold whitespace-nowrap border border-white/10" data-panel="sleep">Sleep Stages</button>
+          <button class="subpill pill glass px-4 py-2 rounded-full text-[12.5px] font-semibold whitespace-nowrap border border-white/10" data-panel="workouts">Training</button>
+          <button class="subpill pill glass px-4 py-2 rounded-full text-[12.5px] font-semibold whitespace-nowrap border border-white/10" data-panel="journal">Journal</button>
+          <button class="subpill pill glass px-4 py-2 rounded-full text-[12.5px] font-semibold whitespace-nowrap border border-white/10" data-panel="goals">Goals</button>
+          <button class="subpill pill glass px-4 py-2 rounded-full text-[12.5px] font-semibold whitespace-nowrap border border-white/10" data-panel="insights">Insights</button>
+        </div>
+
+        <!-- OVERVIEW PANEL -->
+        <div id="panel-overview" class="dashpanel">
+
+        <!-- row 1: rings + today panel -->
+        <div class="grid lg:grid-cols-3 gap-6 mb-6">
+          <div class="lg:col-span-2 glass-strong rounded-3xl p-8 flex flex-col sm:flex-row items-center gap-8 card-hover">
+            <div class="relative ring-wrap w-[200px] h-[200px] shrink-0">
+              <svg width="200" height="200" viewBox="0 0 210 210">
+                <circle cx="105" cy="105" r="94" stroke="rgba(255,255,255,0.07)" stroke-width="12" fill="none"/>
+                <circle cx="105" cy="105" r="74" stroke="rgba(255,255,255,0.07)" stroke-width="12" fill="none"/>
+                <circle cx="105" cy="105" r="54" stroke="rgba(255,255,255,0.07)" stroke-width="12" fill="none"/>
+
+                <circle id="ringStress" class="ring" cx="105" cy="105" r="94" stroke="#2cffa6" stroke-width="12" fill="none"
+                  stroke-linecap="round" transform="rotate(-90 105 105)"
+                  stroke-dasharray="590.6" stroke-dashoffset="590.6"/>
+                <circle id="ringRecovery" class="ring" cx="105" cy="105" r="74" stroke="#1fe07c" stroke-width="12" fill="none"
+                  stroke-linecap="round" transform="rotate(-90 105 105)"
+                  stroke-dasharray="464.9" stroke-dashoffset="464.9"/>
+                <circle id="ringSleep" class="ring" cx="105" cy="105" r="54" stroke="#b6ff3c" stroke-width="12" fill="none"
+                  stroke-linecap="round" transform="rotate(-90 105 105)"
+                  stroke-dasharray="339.3" stroke-dashoffset="339.3"/>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span class="font-display font-extrabold text-[32px] leading-none tabular">81%</span>
+                <span class="text-[11px] text-[color:var(--text-dim)] mt-1.5 tracking-wide">Rings Closed</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 sm:grid-cols-1 gap-2 w-full">
+              <button class="ringlegend pill glass rounded-xl py-3 px-4 flex sm:flex-row flex-col items-center sm:justify-between gap-1.5 border border-transparent" data-ring="stress">
+                <span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-[color:var(--g1)]"></span><span class="text-[11.5px] text-[color:var(--text-dim)]">Stress Ctrl</span></span>
+                <span class="text-[14px] font-bold tabular">79%</span>
+              </button>
+              <button class="ringlegend pill glass rounded-xl py-3 px-4 flex sm:flex-row flex-col items-center sm:justify-between gap-1.5 border border-transparent" data-ring="recovery">
+                <span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-[color:var(--g2)]"></span><span class="text-[11.5px] text-[color:var(--text-dim)]">Recovery</span></span>
+                <span class="text-[14px] font-bold tabular">74%</span>
+              </button>
+              <button class="ringlegend pill glass rounded-xl py-3 px-4 flex sm:flex-row flex-col items-center sm:justify-between gap-1.5 border border-transparent" data-ring="sleep">
+                <span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-[color:var(--g3)]"></span><span class="text-[11.5px] text-[color:var(--text-dim)]">Sleep</span></span>
+                <span class="text-[14px] font-bold tabular">90%</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- today panel -->
+          <div class="glass rounded-3xl p-5 card-hover">
+            <p class="text-[11px] uppercase tracking-wider text-[color:var(--text-mute)] font-semibold mb-3">Today</p>
+            <div class="divide-y divide-white/[0.06]">
+              <div class="rowgroup relative flex items-center justify-between py-3" tabindex="0">
+                <span class="text-[12.5px] text-[color:var(--text-dim)]">Resting Cortisol</span>
+                <span class="text-[13px] font-bold tabular text-[color:var(--g1)]">42 nmol/L</span>
+                <div class="tip absolute left-0 right-0 top-full mt-1 z-20 glass-strong rounded-xl px-3.5 py-2.5 text-[11.5px] leading-snug text-[color:var(--text-dim)]">Your baseline stress marker, measured this morning before activity.</div>
+              </div>
+              <div class="rowgroup relative flex items-center justify-between py-3" tabindex="0">
+                <span class="text-[12.5px] text-[color:var(--text-dim)]">HRV</span>
+                <span class="text-[13px] font-bold tabular text-[color:var(--g2)]">68 ms</span>
+                <div class="tip absolute left-0 right-0 top-full mt-1 z-20 glass-strong rounded-xl px-3.5 py-2.5 text-[11.5px] leading-snug text-[color:var(--text-dim)]">Higher HRV signals a nervous system that recovers quickly between stressors.</div>
+              </div>
+              <div class="rowgroup relative flex items-center justify-between py-3" tabindex="0">
+                <span class="text-[12.5px] text-[color:var(--text-dim)]">Deep Sleep</span>
+                <span class="text-[13px] font-bold tabular text-[color:var(--g3)]">1h 42m</span>
+                <div class="tip absolute left-0 right-0 top-full mt-1 z-20 glass-strong rounded-xl px-3.5 py-2.5 text-[11.5px] leading-snug text-[color:var(--text-dim)]">Time spent in restorative slow-wave sleep last night.</div>
+              </div>
+              <div class="rowgroup relative flex items-center justify-between py-3" tabindex="0">
+                <span class="text-[12.5px] text-[color:var(--text-dim)]">ANS Balance</span>
+                <span class="text-[12px] font-bold text-right leading-tight">Parasympathetic<br/><span class="text-[color:var(--text-mute)] font-medium">-leaning</span></span>
+                <div class="tip absolute left-0 right-0 top-full mt-1 z-20 glass-strong rounded-xl px-3.5 py-2.5 text-[11.5px] leading-snug text-[color:var(--text-dim)]">Your rest-and-digest system is currently dominant over fight-or-flight.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- daily check-in -->
+        <div class="glass-strong rounded-3xl p-6 card-hover mb-6">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <p class="text-[11px] uppercase tracking-wider text-[color:var(--text-mute)] font-semibold">Daily check-in</p>
+              <p class="font-display font-bold text-[16px] mt-0.5">How are you feeling right now?</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="checkinStreakBadge" class="hidden text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[color:var(--g3)]/14 text-[color:var(--g3)]"></span>
+              <span id="checkinTodayBadge" class="hidden text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[color:var(--g1)]/14 text-[color:var(--g1)]">Logged today</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-4 mb-4">
+            <span class="text-[11px] text-[color:var(--text-mute)] w-12">Calm</span>
+            <input id="checkinSlider" type="range" min="1" max="10" value="5" class="flex-1 stress-slider" oninput="updateCheckinValue(this.value)" />
+            <span class="text-[11px] text-[color:var(--text-mute)] w-12 text-right">Wired</span>
+          </div>
+          <p class="text-center text-[13px] font-bold tabular mb-4">Stress level: <span id="checkinValue">5</span>/10</p>
+
+          <div class="flex gap-2">
+            <input id="checkinNote" type="text" maxlength="140" autocomplete="off" placeholder="Optional note — what's driving it?" class="flex-1 px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-[12.5px] outline-none focus:border-[color:var(--g1)] transition placeholder:text-[color:var(--text-mute)]" />
+            <button onclick="logCheckin()" class="px-5 py-2.5 rounded-xl font-semibold text-[12.5px] text-[#05170f] bg-gradient-to-r from-[color:var(--g1)] to-[color:var(--g2)] active:scale-[.98] transition shrink-0">Log it</button>
+          </div>
+          <div id="checkinTagPicker" class="flex flex-wrap gap-1.5 mt-3"></div>
+
+          <div id="checkinHistory" class="mt-5 space-y-2"></div>
+
+          <div class="flex items-center justify-between mt-5 pt-4 border-t border-white/[0.06]">
+            <label class="flex items-center gap-2 cursor-pointer select-none">
+              <input type="checkbox" id="reminderToggle" class="w-3.5 h-3.5 rounded accent-[#2cffa6]" onchange="toggleReminder()" />
+              <span class="text-[12px] text-[color:var(--text-dim)]">Remind me to check in at</span>
+            </label>
+            <input type="time" id="reminderTime" value="20:00" onchange="saveReminderTime()" class="px-2.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/10 text-[12px] outline-none focus:border-[color:var(--g1)] transition" />
+          </div>
+          <p id="reminderNote" class="hidden text-[10.5px] text-[color:var(--text-mute)] mt-1.5">Notifications only fire while this tab stays open — this is a local browser demo, not a background app.</p>
+        </div>
+
+        <!-- row 2: weekly report + recovery protocol -->
+        <div class="grid lg:grid-cols-3 gap-6 mb-6">
+          <div class="lg:col-span-2 glass-strong rounded-3xl p-6 card-hover">
+            <div class="flex items-start justify-between mb-1">
+              <div>
+                <p class="text-[11px] uppercase tracking-wider text-[color:var(--text-mute)] font-semibold">Weekly Report</p>
+                <p class="font-display font-bold text-[16px] mt-0.5" id="weeklyReportTitle">Ava Cortisol Index</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="weeklyReportDelta" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[color:var(--g1)]/14 text-[color:var(--g1)]">-14% w/w</span>
+                <button onclick="openShareCard()" title="Share weekly summary" class="w-7 h-7 rounded-full glass flex items-center justify-center text-[color:var(--text-dim)] hover:text-white transition shrink-0">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="10.5" x2="15.4" y2="6.5"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="mt-5">
+              <svg viewBox="0 0 600 140" class="w-full h-36">
+                <defs>
+                  <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#2cffa6" stop-opacity="0.35"/>
+                    <stop offset="1" stop-color="#2cffa6" stop-opacity="0"/>
+                  </linearGradient>
+                  <linearGradient id="lineGrad" x1="0" y1="0" x2="600" y2="0">
+                    <stop offset="0" stop-color="#2cffa6"/>
+                    <stop offset="1" stop-color="#1fe07c"/>
+                  </linearGradient>
+                </defs>
+                <polyline id="weeklyPolyline" points="0,70 100,45 200,58 300,20 400,38 500,80 600,90" fill="none" stroke="url(#lineGrad)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                <polygon id="weeklyPolygon" points="0,70 100,45 200,58 300,20 400,38 500,80 600,90 600,140 0,140" fill="url(#areaGrad)"/>
+                <g id="weeklyDots"></g>
+              </svg>
+              <div class="flex justify-between text-[10.5px] text-[color:var(--text-mute)] mt-1 px-0.5" id="weeklyDayLabels">
+                <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+              </div>
+              <p id="weeklyEmptyNote" class="hidden text-[11px] text-[color:var(--text-mute)] mt-2">Log a few daily check-ins and this chart will track your actual stress trend.</p>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-4">
+            <div class="rounded-3xl p-5 flex-1 flex flex-col justify-between bg-gradient-to-br from-[color:var(--g2)]/15 to-[color:var(--g3)]/8 border border-white/10">
+              <div class="flex items-center gap-4 mb-4">
+                <div class="w-11 h-11 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M12 3l1.8 4.8L19 9l-4.5 3.2L15.8 18 12 15l-3.8 3 1.3-5.8L5 9l5.2-1.2L12 3z" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>
+                </div>
+                <div>
+                  <p class="font-display font-semibold text-[13.5px]">Box Breathing · 4 min</p>
+                  <p class="text-[11.5px] text-[color:var(--text-dim)] leading-snug mt-0.5">Your index spiked at 2:14 PM. A short drill can bring it down before your next meeting.</p>
+                </div>
+              </div>
+              <button onclick="startBreathingDrill()" class="w-full py-3 rounded-2xl font-semibold text-[13px] text-[#05170f] bg-white active:scale-[.98] transition">Start Drill</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- row 3: workouts -->
+        <div>
+          <p class="text-[11px] uppercase tracking-wider text-[color:var(--text-mute)] font-semibold mb-3">Connected Workouts</p>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="glass rounded-2xl p-4 card-hover">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" class="text-[color:var(--g1)] mb-2"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+              <p class="text-[12.5px] font-semibold">HIIT</p>
+              <p class="text-[11px] text-[color:var(--text-mute)] mt-0.5">28 min · synced</p>
+            </div>
+            <div class="glass rounded-2xl p-4 card-hover">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" class="text-[color:var(--g2)] mb-2"><path d="M4 12h16M4 12a2 2 0 100-4 2 2 0 000 4zM20 12a2 2 0 100-4 2 2 0 000 4zM7 8v-2M17 8v-2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              <p class="text-[12.5px] font-semibold">Strength</p>
+              <p class="text-[11px] text-[color:var(--text-mute)] mt-0.5">45 min · synced</p>
+            </div>
+            <div class="glass rounded-2xl p-4 card-hover">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" class="text-[color:var(--g3)] mb-2"><path d="M12 21s-7-4.35-9.5-8.5C.7 8.9 2.4 5 6 5c2 0 3.3 1.1 4 2.2C10.7 6.1 12 5 14 5c3.6 0 5.3 3.9 3.5 7.5C19 16.65 12 21 12 21z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+              <p class="text-[12.5px] font-semibold">Recovery Walk</p>
+              <p class="text-[11px] text-[color:var(--text-mute)] mt-0.5">32 min · synced</p>
+            </div>
+            <div class="glass rounded-2xl p-4 card-hover">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" class="text-[color:var(--g1)] mb-2"><path d="M20 12.5A8.5 8.5 0 1111.5 4a6.8 6.8 0 008.5 8.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+              <p class="text-[12.5px] font-semibold">Wind-down Yoga</p>
+              <p class="text-[11px] text-[color:var(--text-mute)] mt-0.5">20 min · synced</p>
+            </div>
+          </div>
+        </div>
+        <!-- /OVERVIEW PANEL -->
+        </div>
+
+        <!-- STRESS ZONES PANEL -->
+        <div id="panel-stress" class="dashpanel hidden">
+          <div class="grid lg:grid-cols-3 gap-6 mb-6">
+            <div class="lg:col-span-2 glass-strong rounded-3xl p-6 card-hover">
+              <p class="text-[11px] uppercase tracking-wider text-[color:var(--text-mute)] font-semibold mb-1">Today's Stress Zones</p>
+              <p class="font-display font-bold text-[16px] mb-5">Time spent by zone</p>
+              <div class="space-y-4">
+                <div>
+                  <div class="flex justify-between text-[12px] mb-1.5"><span class="text-[color:var(--text-dim)]">Calm</span><span class="font-semibold tabular">9h 20m</span></div>
+                  <div class="h-2.5 rounded-full bg-white/[0.06] overflow-hidden"><div class="h-full rounded-full bg-[color:var(--g1)]" style="width:64%"></div></div>
+                </div>
+                <div>
+                  <div class="flex justify-between text-[12px] mb-1.5"><span class="text-[color:var(--text-dim)]">Elevated</span><span class="font-semibold tabular">3h 45m</span></div>
+                  <div class="h-2.5 rounded-full bg-white/[0.06] overflow-hidden"><div class="h-full rounded-full bg-[color:var(--g3)]" style="width:26%"></div></div>
+                </div>
+                <div>
+                  <div class="flex justify-between text-[12px] mb-1.5"><span class="text-[color:var(--text-dim)]">High</span><span class="font-semibold tabular">1h 25m</span></div>
+                  <div class="h-2.5 rounded-full bg-white/[0.06] overflow-hidden"><div class="h-full rounded-full bg-red-400" style="width:10%"></div></div>
+                </div>
+              </div>
+              <p class="text-[11.5px] text-[color:var(--text-mute)] mt-5 leading-relaxed">Zones are estimated from HRV and resting cortisol trends across the day. High-zone time tends to cluster around early afternoon.</p>
+            </div>
+            <div class="glass rounded-3xl p-5 flex flex-col">
+              <p class="text-[11px] uppercase tracking-wider text-[color:var(--text-mute)] font-semibold mb-3">Today's Spikes</p>
+              <div class="space-y-3 flex-1">
+                <div class="flex items-start gap-3">
+                  <span class="w-1.5 h-1.5 rounded-full bg-red-400 mt-1.5 shrink-0"></span>
+                  <div><p class="text-[12.5px] font-semibold">2:14 PM</p><p class="text-[11px] text-[color:var(--text-mute)]">Sharp rise before a calendar block</p></div>
+                </div>
+                <div class="flex items-start gap-3">
+                  <span class="w-1.5 h-1.5 rounded-full bg-[color:var(--g3)] mt-1.5 shrink-0"></span>
+                  <div><p class="text-[12.5px] font-semibold">11:40 AM</p><p class="text-[11px] text-[color:var(--text-mute)]">Moderate rise, resolved in 12 min</p></div>
+                </div>
+              </div>
+              <button onclick="startBreathingDrill()" class="w-full py-2.5 rounded-xl font-semibold text-[12px] text-[#05170f] bg-gradient-to-r from-[color:var(--g1)] to-[color:var(--g2)] active:scale-[.98] transition mt-3">Start a breathing drill</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SLEEP STAGES PANEL -->
+        <div id="panel-sleep" class="dashpanel hidden">
+          <div class="grid lg:grid-cols-3 gap-6 mb-6">
+            <div class="lg:col-span-2 glass-strong rounded-3xl p-6 card-hover">
+              <p class="text-[11px] uppercase tracking-wider text-[color:var(--text-mute)] font-semibold mb-1">Last Night</p>
+              <p class="font-display font-bold text-[16px] mb-5">7h 52m in bed · Sleep score 90</p>
+              <div class="flex h-8 rounded-full overflow-hidden mb-3">
+                <div class="bg-[color:var(--text-mute)]" style="width:6%" title="Awake"></div>
+                <div class="bg-[color:var(--g3)]" style="width:24%" title="REM"></div>
+                <div class="bg-[color:var(--g2)]" style="width:48%" title="Light"></div>
+                <div class="bg-[color:var(--g1)]" style="width:22%" title="Deep"></div>
+              </div>
+              <div class="grid grid-cols-4 gap-2 text-[11px] text-center">
+                <div><span class="block w-2 h-2 rounded-full bg-[color:var(--text-mute)] mx-auto mb-1"></span>Awake<br/><span class="font-semibold tabular">28m</span></div>
+                <div><span class="block w-2 h-2 rounded-full bg-[color:var(--g3)] mx-auto mb-1"></span>REM<br/><span class="font-semibold tabular">1h 53m</span></div>
+                <div><span class="block w-2 h-2 rounded-full bg-[color:var(--g2)] mx-auto mb-1"></span>Light<br/><span class="font-semibold tabular">3h 46m</span></div>
+                <div><span class="block w-2 h-2 rounded-full bg-[color:var(--g1)] mx-auto mb-1"></span>Deep<br/><span class="font-semibold tabular">1h 42m</span></div>
+              </div>
+            </div>
+            <div class="glass rounded-3xl p-5">
+              <p class="text-[11px] uppercase tracking-wider text-[color:var(--text-mute)] font-semibold mb-3">7-night average</p>
+              <div class="space-y-2.5">
+                <div class="flex justify-between text-[12.5px]"><span class="text-[color:var(--text-dim)]">Sleep score</span><span class="font-bold tabular">87</span></div>
+                <div class="flex justify-between text-[12.5px]"><span class="text-[color:var(--text-dim)]">Time in bed</span><span class="font-bold tabular">7h 34m</span></div>
+                <div class="flex justify-between text-[12.5px]"><span class="text-[color:var(--text-dim)]">Deep sleep</span><span class="font-bold tabular">1h 31m</span></div>
+                <div class="flex justify-between text-[12.5px]"><span class="text-[color:var(--text-dim)]">Consistency</span><span class="font-bold tabular text-[color:var(--g1)]">High</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TRAINING PANEL -->
+        <div id="panel-workouts" class="dashpanel hidden">
+
+          <!-- Weekly totals (computed live from logged sessions) -->
+          <div class="glass rounded-3xl p-6 mb-6">
+            <p class="text-[11px] uppercase tracking-wider text-[color:var(--text-mute)] font-semibold mb-1">Weekly totals</p>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-3">
+              <div><p id="wkActiveTime" class="text-[20px] font-display font-bold tabular">0m</p><p class="text-[11px] text-[color:var(--text-mute)]">Active time</p></div>
+              <div><p id="wkSessionCount" class="text-[20px] font-display font-bold tabular">0</p><p class="text-[11px] text-[color:var(--text-mute)]">Sessions</p></div>
+              <div><p id="wkAvgSession" class="text-[20px] font-display font-bold tabular text-[color:var(--g1)]">0m</p><p class="text-[11px] text-[color:var(--text-mute)]">Avg per session</p></div>
+              <div><p id="wkStreak" class="text-[20px] font-display font-bold tabular text-[color:var(--g3)]">0</p><p class="text-[11px] text-[color:var(--text-mute)]">Day streak</p></div>
+            </div>
+            <div id="wkCategoryBreakdown" class="mt-5 pt-4 border-t border-white/[0.06] space-y-2.5"></div>
+          </div>
+
+          <!-- smart session recommendation -->
+          <div id="smartRecCard" class="rounded-3xl p-5 mb-6 flex flex-col sm:flex-row items-start sm:items-center gap-4 bg-gradient-to-br from-[color:var(--g2)]/15 to-[color:var(--g3)]/8 border border-white/10">
+            <div class="w-11 h-11 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
+              <svg id="smartRecIcon" width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M12 3l1.8 4.8L19 9l-4.5 3.2L15.8 18 12 15l-3.8 3 1.3-5.8L5 9l5.2-1.2L12 3z" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-[11px] uppercase tracking-wider text-white/60 font-semibold mb-0.5">Smart Recommendation</p>
+              <p id="smartRecTitle" class="font-display font-semibold text-[13.5px]">Log a check-in to get a recommendation</p>
+              <p id="smartRecReason" class="text-[11.5px] text-[color:var(--text-dim)] leading-snug mt-0.5">We'll pick a session based on your recent stress check-ins and training volume.</p>
+            </div>
+            <div class="flex items-center gap-2 w-full sm:w-auto shrink-0">
+              <button onclick="rerollSmartRecommendation()" title="Show a different option" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center transition shrink-0">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6M3 22v-6h6"/><path d="M3.5 9a9 9 0 0114.7-3.4L21 8M21 15a9 9 0 01-14.7 3.4L3 16"/></svg>
+              </button>
+              <button id="smartRecBtn" onclick="startSmartRecommendation()" class="flex-1 sm:flex-none px-5 py-2.5 rounded-2xl font-semibold text-[12.5px] text-[#05170f] bg-white active:scale-[.98] transition">Start</button>
+            </div>
+          </div>
+
+          <!-- Guided session library -->
+          <div class="flex items-center justify-between mb-3">
+            <p class="text-[11px] uppercase tracking-wider text-[color:var(--text-mute)] font-semibold">Guided Sessions</p>
+          </div>
+          <div id="trainingLibrary" class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8"></div>
+
+          <!-- Custom logging -->
+          <div class="grid lg:grid-cols-3 gap-6">
+            <div class="glass-strong rounded-3xl p-6 card-hover">
+              <p class="text-[11px] uppercase tracking-wider text-[color:var(--text-mute)] font-semibold mb-4">Log a workout</p>
+              <div class="space-y-3">
+                <div>
+                  <label class="text-[11px] font-semibold text-[color:var(--text-dim)] block mb-1.5">Type</label>
+                  <select id="logWorkoutType" class="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-[13px] outline-none focus:border-[color:var(--g1)] transition">
+                    <option>Breathing</option>
+                    <option>Meditation</option>
+                    <option>HIIT</option>
+                    <option>Yoga</option>
+                    <option>Recovery Walk</option>
+                    <option>Strength</option>
+                    <option>Other</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="text-[11px] font-semibold text-[color:var(--text-dim)] block mb-1.5">Duration (minutes)</label>
+                  <input id="logWorkoutMinutes" type="number" min="1" max="240" value="20" class="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-[13px] outline-none focus:border-[color:var(--g1)] transition tabular" />
+                </div>
+                <div>
+                  <label class="text-[11px] font-semibold text-[color:var(--text-dim)] block mb-1.5">Note (optional)</label>
+                  <input id="logWorkoutNote" type="text" maxlength="140" placeholder="How did it feel?" class="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-[13px] outline-none focus:border-[color:var(--g1)] transition placeholder:text-[color:var(--text-mute)]" />
+                </div>
+                <button onclick="logManualWorkout()" class="w-full py-3 rounded-2xl font-semibold text-[13px] text-[#05170f] bg-gradient-to-r from-[color:var(--g1)] to-[color:var(--g2)] active:scale-[.98] transition mt-1">Log workout</button>
+              </div>
+            </div>
+
+            <div class="lg:col-span-2 glass rounded-3xl p-6">
+              <div class="flex items-center justify-between mb-3 gap-2">
+                <p class="text-[11px] uppercase tracking-wider text-[color:var(--text-mute)] font-semibold">Recent sessions</p>
+                <div class="flex items-center gap-3 shrink-0">
+                  <select id="workoutFilterType" onchange="refreshWorkoutsUI()" class="px-2.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/10 text-[11px] outline-none focus:border-[color:var(--g1)] transition">
+                    <option value="all">All types</option>
+                  </select>
+                  <button id="clearWorkoutsBtn" onclick="clearWorkoutHistory()" class="text-[11px] font-semibold text-[color:var(--text-mute)] hover:text-red-400 transition whitespace-nowrap">Clear history</button>
+                </div>
+              </div>
+              <div id="workoutLogList" class="space-y-2"></div>
+              <p id="workoutEmptyState" class="hidden text-[12px] text-[color:var(--text-mute)] py-4 text-center">No sessions logged yet — start a guided session above or log one manually.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- JOURNAL PANEL -->
+        <div id="panel-journal" class="dashpanel hidden">
+
+          <!-- mood calendar heatmap -->
+          <div class="glass-strong rounded-3xl p-6 mb-6">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <p class="text-[11px] uppercase tracking-wider text-[color:var(--text-mute)] font-semibold">Mood Calendar</p>
+                <p class="font-display font-bold text-[16px] mt-0.5">Stress levels by day</p>
+              </div>
+              <div class="flex items-center gap-1.5 text-[10px] text-[color:var(--text-mute)]">
+                <span>Calm</span>
+                <span class="w-3 h-3 rounded-[3px]" style="background:rgba(255,255,255,0.06)"></span>
+                <span class="w-3 h-3 rounded-[3px]" style="background:#1fe07c"></span>
+                <span class="w-3 h-3 rounded-[3px]" style="background:#b6ff3c"></span>
+                <span class="w-3 h-3 rounded-[3px]" style="background:#f87171"></span>
+                <span>Wired</span>
+              </div>
+            </div>
+            <div id="moodHeatmap" class="overflow-x-auto scroller"></div>
+            <p id="moodHeatmapEmpty" class="hidden text-[12px] text-[color:var(--text-mute)] py-4 text-center">Log a few daily check-ins and your mood calendar will start filling in.</p>
+            <div id="moodHeatmapDetail" class="hidden mt-4 pt-4 border-t border-white/[0.06] flex items-center justify-between gap-3"></div>
+          </div>
+
+          <div class="glass-strong rounded-3xl p-6 mb-6">
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:justify-between mb-4">
+              <div>
+                <p class="text-[11px] uppercase tracking-wider text-[color:var(--text-mute)] font-semibold">Journal</p>
+                <p class="font-display font-bold text-[16px] mt-0.5">Your check-in history</p>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <input id="journalSearch" type="text" placeholder="Search notes…" class="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-[12.5px] outline-none focus:border-[color:var(--g1)] transition placeholder:text-[color:var(--text-mute)] w-full sm:w-48" />
+                <select id="journalSort" onchange="refreshJournalUI()" class="px-2.5 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-[12px] outline-none focus:border-[color:var(--g1)] transition">
+                  <option value="newest">Newest first</option>
+                  <option value="oldest">Oldest first</option>
+                </select>
+                <button onclick="exportJournal()" title="Download journal as text" class="w-9 h-9 shrink-0 rounded-xl glass flex items-center justify-center text-[color:var(--text-dim)] hover:text-white transition">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>
+                </button>
+              </div>
+            </div>
+            <div id="journalStatsRow" class="grid grid-cols-3 gap-4 mb-5 pb-5 border-b border-white/[0.06]">
+              <div><p id="journalStatCount" class="text-[17px] font-display font-bold tabular">0</p><p class="text-[10.5px] text-[color:var(--text-mute)]">Entries</p></div>
+              <div><p id="journalStatAvg" class="text-[17px] font-display font-bold tabular text-[color:var(--g1)]">—</p><p class="text-[10.5px] text-[color:var(--text-mute)]">7-day avg stress</p></div>
+              <div><p id="journalStatStreak" class="text-[17px] font-display font-bold tabular text-[color:var(--g3)]">0</p><p class="text-[10.5px] text-[color:var(--text-mute)]">Day streak</p></div>
+            </div>
+            <div id="journalTagFilters" class="flex flex-wrap gap-1.5 mb-5"></div>
+            <div id="journalList" class="space-y-2.5"></div>
+            <p id="journalEmptyState" class="hidden text-[12px] text-[color:var(--text-mute)] py-6 text-center">No journal entries match yet — log a daily check-in to start building your history.</p>
+          </div>
+        </div>
+
+        <!-- GOALS PANEL -->
+        <div id="panel-goals" class="dashpanel hidden">
+          <div class="flex items-center gap-3 mb-6 glass rounded-2xl p-4">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[color:var(--g2)] to-[color:var(--g3)] flex items-center justify-center shrink-0">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z" stroke="#05170f" stroke-width="1.7" stroke-linejoin="round"/></svg>
+            </div>
+            <div>
+              <p id="goalsStreakLabel" class="font-display font-bold text-[15px]">0-day check-in streak</p>
+              <p class="text-[11.5px] text-[color:var(--text-mute)]">Consecutive days with at least one check-in.</p>
+            </div>
+          </div>
+
+          <div class="grid lg:grid-cols-3 gap-6 mb-6">
+            <div class="glass-strong rounded-3xl p-6 card-hover">
+              <div class="flex items-center justify-between mb-1">
+                <p class="text-[11px] uppercase tracking-wider text-[color:var(--text-mute)] font-semibold">Weekly Goal</p>
+                <span id="goalCheckinPct" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[color:var(--g1)]/14 text-[color:var(--g1)]">0%</span>
+              </div>
+              <p class="font-display font-bold text-[15px] mb-3">Daily check-ins</p>
+              <div class="h-2.5 rounded-full bg-white/[0.06] overflow-hidden mb-3">
+                <div id="goalCheckinBar" class="h-full rounded-full bg-gradient-to-r from-[color:var(--g1)] to-[color:var(--g2)]" style="width:0%"></div>
+              </div>
+              <div class="flex items-center justify-between text-[12px]">
+                <span id="goalCheckinProgress" class="text-[color:var(--text-dim)]">0 of 7 this week</span>
+                <div class="flex items-center gap-2">
+                  <span class="text-[color:var(--text-mute)]">Target</span>
+                  <input id="goalCheckinTarget" type="number" min="1" max="7" value="7" onchange="saveGoalsFromInputs()" class="w-14 px-2 py-1 rounded-lg bg-white/[0.04] border border-white/10 text-[12px] outline-none focus:border-[color:var(--g1)] transition tabular" />
+                </div>
+              </div>
+            </div>
+
+            <div class="glass-strong rounded-3xl p-6 card-hover">
+              <div class="flex items-center justify-between mb-1">
+                <p class="text-[11px] uppercase tracking-wider text-[color:var(--text-mute)] font-semibold">Weekly Goal</p>
+                <span id="goalTrainingPct" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[color:var(--g3)]/14 text-[color:var(--g3)]">0%</span>
+              </div>
+              <p class="font-display font-bold text-[15px] mb-3">Training sessions</p>
+              <div class="h-2.5 rounded-full bg-white/[0.06] overflow-hidden mb-3">
+                <div id="goalTrainingBar" class="h-full rounded-full bg-gradient-to-r from-[color:var(--g3)] to-[color:var(--g2)]" style="width:0%"></div>
+              </div>
+              <div class="flex items-center justify-between text-[12px]">
+                <span id="goalTrainingProgress" class="text-[color:var(--text-dim)]">0 of 3 this week</span>
+                <div class="flex items-center gap-2">
+                  <span class="text-[color:var(--text-mute)]">Target</span>
+                  <input id="goalTrainingTarget" type="number" min="1" max="14" value="3" onchange="saveGoalsFromInputs()" class="w-14 px-2 py-1 rounded-lg bg-white/[0.04] border border-white/10 text-[12px] outline-none focus:border-[color:var(--g1)] transition tabular" />
+                </div>
+              </div>
+            </div>
+
+            <div class="glass-strong rounded-3xl p-6 card-hover">
+              <div class="flex items-center justify-between mb-1">
+                <p class="text-[11px] uppercase tracking-wider text-[color:var(--text-mute)] font-semibold">Weekly Goal</p>
+                <span id="goalMindfulPct" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[color:var(--g2)]/14 text-[color:var(--g2)]">0%</span>
+              </div>
+              <p class="font-display font-bold text-[15px] mb-3">Mindful minutes</p>
+              <div class="h-2.5 rounded-full bg-white/[0.06] overflow-hidden mb-3">
+                <div id="goalMindfulBar" class="h-full rounded-full bg-gradient-to-r from-[color:var(--g2)] to-[color:var(--g1)]" style="width:0%"></div>
+              </div>
+              <div class="flex items-center justify-between text-[12px]">
+                <span id="goalMindfulProgress" class="text-[color:var(--text-dim)]">0 of 60 this week</span>
+                <div class="flex items-center gap-2">
+                  <span class="text-[color:var(--text-mute)]">Target</span>
+                  <input id="goalMindfulTarget" type="number" min="10" max="600" step="10" value="60" onchange="saveGoalsFromInputs()" class="w-14 px-2 py-1 rounded-lg bg-white/[0.04] border border-white/10 text-[12px] outline-none focus:border-[color:var(--g1)] transition tabular" />
+                </div>
+              </div>
+              <p class="text-[10.5px] text-[color:var(--text-mute)] mt-2">Breathing, meditation &amp; yoga minutes count toward this.</p>
+            </div>
+          </div>
+
+          <p class="text-[11px] uppercase tracking-wider text-[color:var(--text-mute)] font-semibold mb-3">Achievements</p>
+          <div id="achievementsGrid" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
+        </div>
+
+        <!-- INSIGHTS PANEL -->
+        <div id="panel-insights" class="dashpanel hidden">
+          <div id="insightsGrid" class="grid md:grid-cols-2 gap-6"></div>
+        </div>
+
+        <!-- SETTINGS PANEL -->
+        <div id="panel-settings" class="dashpanel hidden">
+          <div class="grid sm:grid-cols-2 gap-4 max-w-2xl">
+            <button onclick="openProfileSettings()" class="glass rounded-2xl p-5 text-left card-hover">
+              <p class="font-display font-semibold text-[13.5px] mb-1">Profile settings</p>
+              <p class="text-[11.5px] text-[color:var(--text-mute)]">Edit your name, password, and account data.</p>
+            </button>
+            <button onclick="scanForDevice()" class="glass rounded-2xl p-5 text-left card-hover">
+              <p class="font-display font-semibold text-[13.5px] mb-1">Band settings</p>
+              <p class="text-[11.5px] text-[color:var(--text-mute)]">Pair, reconnect, or forget your Mood Band.</p>
+            </button>
+            <button onclick="openThemeSettings()" class="glass rounded-2xl p-5 text-left card-hover">
+              <p class="font-display font-semibold text-[13.5px] mb-1">Theme & accessibility</p>
+              <p class="text-[11.5px] text-[color:var(--text-mute)]">Light/dark mode, text size, contrast, and motion.</p>
+            </button>
+            <button onclick="openReminderSettings()" class="glass rounded-2xl p-5 text-left card-hover">
+              <p class="font-display font-semibold text-[13.5px] mb-1">Check-in reminders</p>
+              <p class="text-[11.5px] text-[color:var(--text-mute)]">Set a daily time to be nudged to log how you're feeling.</p>
+            </button>
+            <button onclick="logoutUser()" class="glass rounded-2xl p-5 text-left card-hover">
+              <p class="font-display font-semibold text-[13.5px] mb-1 text-red-400">Sign out</p>
+              <p class="text-[11.5px] text-[color:var(--text-mute)]">End your session on this browser.</p>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ BOX BREATHING MODAL ============ -->
+  <div id="breathingOverlay" class="fixed inset-0 z-[75] hidden items-center justify-center px-6 bg-black/70 backdrop-blur-sm">
+    <div class="glass-strong rounded-[1.75rem] p-8 w-full max-w-[360px] flex flex-col items-center text-center">
+      <div class="flex items-center justify-between w-full mb-4">
+        <p class="font-display font-bold text-[15px]">Box Breathing</p>
+        <button onclick="stopBreathingDrill()" class="text-[color:var(--text-mute)] hover:text-white transition">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+
+      <div class="relative w-[180px] h-[180px] flex items-center justify-center my-4">
+        <div id="breathCircle" class="absolute rounded-full bg-gradient-to-br from-[color:var(--g1)] to-[color:var(--g2)] opacity-30" style="width:90px;height:90px;transition:width 4s ease-in-out, height 4s ease-in-out;"></div>
+        <div class="relative flex flex-col items-center">
+          <span id="breathPhaseLabel" class="font-display font-bold text-[18px]">Get ready</span>
+          <span id="breathCountLabel" class="text-[13px] text-[color:var(--text-dim)] tabular mt-1">4</span>
+        </div>
+      </div>
+
+      <p id="breathCyclesLabel" class="text-[11.5px] text-[color:var(--text-mute)] mb-5">Cycle 0 of 4</p>
+      <button onclick="stopBreathingDrill()" class="w-full py-3 rounded-2xl font-semibold text-[13px] text-[#05170f] bg-white active:scale-[.98] transition">End early</button>
+    </div>
+  </div>
+
+  <!-- ============ GUIDED TRAINING SESSION MODAL ============ -->
+  <div id="sessionOverlay" class="fixed inset-0 z-[75] hidden items-center justify-center px-6 bg-black/70 backdrop-blur-sm">
+    <div class="glass-strong rounded-[1.75rem] p-8 w-full max-w-[360px] flex flex-col items-center text-center">
+      <div class="flex items-center justify-between w-full mb-4">
+        <p id="sessionTitleLabel" class="font-display font-bold text-[15px]">Session</p>
+        <button onclick="endTrainingSession(false)" class="text-[color:var(--text-mute)] hover:text-white transition">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+
+      <div class="relative w-[180px] h-[180px] flex items-center justify-center my-4">
+        <div id="sessionCircle" class="absolute rounded-full bg-gradient-to-br from-[color:var(--g1)] to-[color:var(--g2)] opacity-20" style="width:170px;height:170px;"></div>
+        <div class="relative flex flex-col items-center">
+          <span id="sessionPhaseLabel" class="font-display font-bold text-[16px]">In progress</span>
+          <span id="sessionCountLabel" class="text-[20px] text-[color:var(--text)] tabular mt-1 font-display font-bold">00:00</span>
+        </div>
+      </div>
+
+      <p id="sessionSubLabel" class="text-[11.5px] text-[color:var(--text-mute)] mb-5">&nbsp;</p>
+      <button onclick="endTrainingSession(false)" class="w-full py-3 rounded-2xl font-semibold text-[13px] text-[#05170f] bg-white active:scale-[.98] transition">End session</button>
+    </div>
+  </div>
+
+  <!-- ============ PROFILE SETTINGS MODAL ============ -->
+  <div id="toastIndex" class="fixed left-1/2 bottom-7 -translate-x-1/2 z-[80] opacity-0 pointer-events-none transition-all duration-300 glass-strong rounded-full px-5 py-2.5 text-[12.5px] font-medium"></div>
+  <div id="profileModalOverlay" class="fixed inset-0 z-[70] hidden items-center justify-center px-6 bg-black/60 backdrop-blur-sm">
+    <div class="glass-strong rounded-[1.75rem] p-7 w-full max-w-[420px] max-h-[85vh] overflow-y-auto scroller">
+      <div class="flex items-center justify-between mb-6">
+        <p class="font-display font-bold text-[16px]">Profile settings</p>
+        <button onclick="closeProfileSettings()" class="text-[color:var(--text-mute)] hover:text-white transition">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+
+      <div class="space-y-5">
+        <!-- display name -->
+        <div>
+          <label class="text-[11.5px] font-semibold text-[color:var(--text-dim)] block mb-1.5">Display name</label>
+          <div class="flex gap-2">
+            <input id="profileNameInput" type="text" class="flex-1 px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-[13px] outline-none focus:border-[color:var(--g1)] transition" />
+            <button onclick="saveProfileName()" class="px-4 py-2.5 rounded-xl text-[12.5px] font-semibold bg-white/[0.08] hover:bg-white/[0.14] transition">Save</button>
+          </div>
+          <p id="profileNameMsg" class="hidden text-[11px] mt-1.5"></p>
+        </div>
+
+        <div class="h-px bg-white/[0.08]"></div>
+
+        <!-- change password -->
+        <div>
+          <p class="text-[11.5px] font-semibold text-[color:var(--text-dim)] mb-2">Change password</p>
+          <div class="space-y-2.5">
+            <input id="profileCurrentPw" type="password" autocomplete="current-password" placeholder="Current password" class="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-[13px] outline-none focus:border-[color:var(--g1)] transition placeholder:text-[color:var(--text-mute)]" />
+            <input id="profileNewPw" type="password" autocomplete="new-password" minlength="6" placeholder="New password (6+ characters)" class="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-[13px] outline-none focus:border-[color:var(--g1)] transition placeholder:text-[color:var(--text-mute)]" />
+          </div>
+          <p id="profilePwMsg" class="hidden text-[11px] mt-1.5"></p>
+          <button onclick="changeProfilePassword()" class="mt-2.5 w-full py-2.5 rounded-xl text-[12.5px] font-semibold bg-white/[0.08] hover:bg-white/[0.14] transition">Update password</button>
+        </div>
+
+        <div class="h-px bg-white/[0.08]"></div>
+
+        <!-- export data -->
+        <div>
+          <p class="text-[11.5px] font-semibold text-[color:var(--text-dim)] mb-2">Your data</p>
+          <div class="flex gap-2">
+            <button onclick="exportProfileData()" class="flex-1 py-2.5 rounded-xl text-[12.5px] font-semibold bg-white/[0.08] hover:bg-white/[0.14] transition">Export (.json)</button>
+            <button onclick="triggerImportFile()" class="flex-1 py-2.5 rounded-xl text-[12.5px] font-semibold bg-white/[0.08] hover:bg-white/[0.14] transition">Import (.json)</button>
+            <input type="file" id="importFileInput" accept="application/json" class="hidden" onchange="importProfileData(event)" />
+          </div>
+          <p id="importMsg" class="hidden text-[11px] mt-1.5"></p>
+        </div>
+
+        <div class="h-px bg-white/[0.08]"></div>
+
+        <!-- delete account -->
+        <div>
+          <p class="text-[11.5px] font-semibold text-red-400 mb-2">Danger zone</p>
+          <button id="clearCheckinsBtn" onclick="clearCheckinHistory()" class="w-full py-2.5 rounded-xl text-[12.5px] font-semibold bg-white/[0.08] hover:bg-white/[0.14] transition mb-2">Clear check-in history</button>
+          <button id="deleteAccountBtn" onclick="deleteAccount()" class="w-full py-2.5 rounded-xl text-[12.5px] font-semibold bg-red-500/10 text-red-400 hover:bg-red-500/20 transition">Delete account</button>
+          <p class="text-[10.5px] text-[color:var(--text-mute)] mt-1.5">This permanently removes your account and paired band data from this browser. Click again to confirm.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ THEME & ACCESSIBILITY MODAL ============ -->
+  <div id="themeModalOverlay" class="fixed inset-0 z-[70] hidden items-center justify-center px-6 bg-black/60 backdrop-blur-sm">
+    <div class="glass-strong rounded-[1.75rem] p-7 w-full max-w-[420px] max-h-[85vh] overflow-y-auto scroller">
+      <div class="flex items-center justify-between mb-6">
+        <p class="font-display font-bold text-[16px]">Theme & accessibility</p>
+        <button onclick="closeThemeSettings()" class="text-[color:var(--text-mute)] hover:text-white transition">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="space-y-5">
+        <div>
+          <label class="text-[11.5px] font-semibold text-[color:var(--text-dim)] block mb-2">Appearance</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="themeBtnDark" onclick="setThemePref('theme','dark')" class="pill px-4 py-2.5 rounded-xl text-[12.5px] font-semibold glass border border-white/10">Dark</button>
+            <button id="themeBtnLight" onclick="setThemePref('theme','light')" class="pill px-4 py-2.5 rounded-xl text-[12.5px] font-semibold glass border border-white/10">Light</button>
+          </div>
+        </div>
+        <div class="h-px bg-white/[0.08]"></div>
+        <div>
+          <label class="text-[11.5px] font-semibold text-[color:var(--text-dim)] block mb-2">Text size</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button id="themeBtnTextNormal" onclick="setThemePref('textSize','normal')" class="pill px-3 py-2.5 rounded-xl text-[12.5px] font-semibold glass border border-white/10">Normal</button>
+            <button id="themeBtnTextLg" onclick="setThemePref('textSize','lg')" class="pill px-3 py-2.5 rounded-xl text-[12.5px] font-semibold glass border border-white/10">Large</button>
+            <button id="themeBtnTextXl" onclick="setThemePref('textSize','xl')" class="pill px-3 py-2.5 rounded-xl text-[12.5px] font-semibold glass border border-white/10">X-Large</button>
+          </div>
+        </div>
+        <div class="h-px bg-white/[0.08]"></div>
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-[12.5px] font-semibold">High contrast</p>
+            <p class="text-[11px] text-[color:var(--text-mute)] mt-0.5">Stronger borders and brighter text.</p>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input id="themeContrastToggle" type="checkbox" class="sr-only peer">
+            <div class="w-10 h-6 rounded-full bg-white/10 peer-checked:bg-[color:var(--g1)] transition"></div>
+            <div class="toggle-thumb absolute left-1 top-1 w-4 h-4 rounded-full bg-white peer-checked:translate-x-4"></div>
+          </label>
+        </div>
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-[12.5px] font-semibold">Reduce motion</p>
+            <p class="text-[11px] text-[color:var(--text-mute)] mt-0.5">Turns off animations and transitions.</p>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input id="themeMotionToggle" type="checkbox" class="sr-only peer">
+            <div class="w-10 h-6 rounded-full bg-white/10 peer-checked:bg-[color:var(--g1)] transition"></div>
+            <div class="toggle-thumb absolute left-1 top-1 w-4 h-4 rounded-full bg-white peer-checked:translate-x-4"></div>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SHAREABLE WEEKLY SUMMARY MODAL ============ -->
+  <div id="shareCardModalOverlay" class="fixed inset-0 z-[70] hidden items-center justify-center px-6 bg-black/60 backdrop-blur-sm">
+    <div class="glass-strong rounded-[1.75rem] p-7 w-full max-w-[440px] max-h-[90vh] overflow-y-auto scroller">
+      <div class="flex items-center justify-between mb-5">
+        <p class="font-display font-bold text-[16px]">Weekly summary card</p>
+        <button onclick="closeShareCard()" class="text-[color:var(--text-mute)] hover:text-white transition">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <canvas id="shareCanvas" width="640" height="800" class="w-full rounded-2xl border border-white/10 mb-5"></canvas>
+      <div class="flex gap-2">
+        <button id="shareCardNativeBtn" onclick="nativeShareCard()" class="hidden flex-1 py-2.5 rounded-xl text-[12.5px] font-semibold bg-gradient-to-r from-[color:var(--g1)] to-[color:var(--g2)] text-[#05170f]">Share</button>
+        <button onclick="downloadShareCard()" class="flex-1 py-2.5 rounded-xl text-[12.5px] font-semibold bg-white/[0.08] hover:bg-white/[0.14] transition">Download PNG</button>
+        <button onclick="copyShareCardText()" class="flex-1 py-2.5 rounded-xl text-[12.5px] font-semibold bg-white/[0.08] hover:bg-white/[0.14] transition">Copy text</button>
+      </div>
+      <p id="shareCardMsg" class="hidden text-[11px] mt-2 text-center"></p>
+    </div>
+  </div>
+
+<script src="local-backend.js"></script>
+<script>
+(function(){
+  // ============ STORAGE KEYS ============
+  // Accounts and app data (check-ins, workouts, goals, reminders, paired
+  // device) live in this browser's localStorage -- see local-backend.js,
+  // which defines the api() function used below. THEME_KEY is a separate,
+  // device-local display preference.
+  const THEME_KEY = 'cortisol_theme_prefs';
+
+  // ============ THEME & ACCESSIBILITY (applied immediately, device-wide) ============
+  function getThemePrefs(){
+    const systemLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+    const systemMotionSafe = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const defaults = { theme: systemLight ? 'light' : 'dark', textSize:'normal', contrast:false, motionSafe: !!systemMotionSafe };
+    try { return Object.assign(defaults, JSON.parse(localStorage.getItem(THEME_KEY)) || {}); }
+    catch(e){ return defaults; }
+  }
+  function applyThemePrefs(){
+    const p = getThemePrefs();
+    const html = document.documentElement;
+    html.classList.toggle('theme-light', p.theme === 'light');
+    html.classList.toggle('a11y-contrast', !!p.contrast);
+    html.classList.toggle('a11y-motion-safe', !!p.motionSafe);
+    html.classList.toggle('a11y-text-lg', p.textSize === 'lg');
+    html.classList.toggle('a11y-text-xl', p.textSize === 'xl');
+  }
+  applyThemePrefs();
+
+  function $id(id){ return document.getElementById(id); }
+  function ifEl(id, fn){ const el = $id(id); if(el) fn(el); return el; }
+  function safeQuery(selector){ return document.querySelector(selector); }
+  function safeQueryAll(selector){
+    if(typeof document.querySelectorAll !== 'function') return [];
+    return Array.from(document.querySelectorAll(selector));
+  }
+  function safeClick(id){ const el = $id(id); if(el) el.click(); }
+  function safeSetText(id, text){ const el = $id(id); if(el) el.textContent = text; }
+  function safeSetValue(id, value){ const el = $id(id); if(el) el.value = value; }
+  function safeToggleHidden(id, hidden){ const el = $id(id); if(el){ el.classList.toggle('hidden', hidden); } }
+  function isOverlayOpen(id){ const el = $id(id); return el && !el.classList.contains('hidden'); }
+  function openReminderSettings(){
+    const panel = safeQuery('[data-panel=overview]');
+    if(panel && typeof panel.click === 'function') panel.click();
+    const toggle = $id('reminderToggle');
+    const row = toggle ? toggle.closest('.glass-strong') : null;
+    if(row && typeof row.scrollIntoView === 'function') row.scrollIntoView({ behavior:'smooth' });
+  }
+  function triggerImportFile(){ const input = $id('importFileInput'); if(input) input.click(); }
+  function updateCheckinValue(value){
+    safeSetText('checkinValue', value);
+    const slider = $id('checkinSlider');
+    if(slider){
+      const min = Number(slider.min) || 1, max = Number(slider.max) || 10;
+      const pct = ((Number(value) - min) / (max - min)) * 100;
+      slider.style.setProperty('--val', pct + '%');
+    }
+  }
+
+  function syncThemeModalUI(){
+    const p = getThemePrefs();
+    ifEl('themeBtnDark', el => el.classList.toggle('active', p.theme !== 'light'));
+    ifEl('themeBtnLight', el => el.classList.toggle('active', p.theme === 'light'));
+    ifEl('themeBtnTextNormal', el => el.classList.toggle('active', p.textSize === 'normal'));
+    ifEl('themeBtnTextLg', el => el.classList.toggle('active', p.textSize === 'lg'));
+    ifEl('themeBtnTextXl', el => el.classList.toggle('active', p.textSize === 'xl'));
+    ifEl('themeContrastToggle', el => el.checked = !!p.contrast);
+    ifEl('themeMotionToggle', el => el.checked = !!p.motionSafe);
+  }
+
+  function setThemePref(key, value){
+    const p = getThemePrefs();
+    p[key] = value;
+    localStorage.setItem(THEME_KEY, JSON.stringify(p));
+    applyThemePrefs();
+    syncThemeModalUI();
+  }
+  window.setThemePref = setThemePref;
+
+  function openThemeSettings(){
+    syncThemeModalUI();
+    ifEl('themeModalOverlay', el => { el.classList.remove('hidden'); el.classList.add('flex'); });
+    closeProfileMenu();
+  }
+  window.openThemeSettings = openThemeSettings;
+
+  function closeThemeSettings(){
+    ifEl('themeModalOverlay', el => { el.classList.add('hidden'); el.classList.remove('flex'); });
+  }
+  window.closeThemeSettings = closeThemeSettings;
+
+  // Initialize theme toggle event listeners for mobile compatibility
+  function initThemeToggles(){
+    const contrastToggle = $id('themeContrastToggle');
+    const motionToggle = $id('themeMotionToggle');
+    
+    if(contrastToggle){
+      contrastToggle.addEventListener('change', (e) => {
+        setThemePref('contrast', e.target.checked);
+      });
+      // Also listen to click for better mobile support
+      contrastToggle.addEventListener('click', (e) => {
+        setThemePref('contrast', e.target.checked);
+      });
+    }
+    
+    if(motionToggle){
+      motionToggle.addEventListener('change', (e) => {
+        setThemePref('motionSafe', e.target.checked);
+      });
+      // Also listen to click for better mobile support
+      motionToggle.addEventListener('click', (e) => {
+        setThemePref('motionSafe', e.target.checked);
+      });
+    }
+  }
+  
+  // Call on page load
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', initThemeToggles);
+  } else {
+    initThemeToggles();
+  }
+
+  // ============ SERVER DATA CACHE ============
+  // Check-ins, workouts, goals, reminders, and the paired-device record all
+  // live in the SQLite DB behind the API now. We pull them all down once per
+  // session into this in-memory cache so the many synchronous UI functions
+  // below (onclick handlers etc.) don't all need to become async — reads hit
+  // the cache, writes update the cache AND fire a background save to the
+  // server. If a background save fails, we surface a toast rather than
+  // silently losing the change.
+  let serverData = { checkins: [], workouts: [], goals: null, reminder: null, device: null };
+
+  async function loadServerData(){
+    const data = await api('/api/data');
+    serverData = data;
+    return data;
+  }
+
+  function persist(path, body){
+    return api(path, { method:'POST', body: JSON.stringify(body || {}) })
+      .catch(()=> showToast("Couldn't save that — check your connection."));
+  }
+
+  function initials(name){
+    return name.trim().split(/\s+/).map(p=>p[0]).slice(0,2).join('').toUpperCase() || '?';
+  }
+
+  function showToast(msg){
+    const el = $id('toastIndex');
+    if(!el) return;
+    el.textContent = msg;
+    el.classList.add('opacity-100');
+    el.classList.remove('opacity-0');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(()=>{
+      el.classList.remove('opacity-100');
+      el.classList.add('opacity-0');
+    }, 2400);
+  }
+
+  let currentUserEmail = null;
+  let currentUserName = null;
+
+  // ============ LOG OUT ============
+  async function logoutUser(){
+    try { await api('/api/auth/logout', { method:'POST' }); } catch(e){ /* cookie may already be gone; proceed anyway */ }
+    currentUserEmail = null;
+    currentUserName = null;
+    serverData = { checkins: [], workouts: [], goals: null, reminder: null, device: null };
+    clearInterval(reminderInterval);
+    closeProfileMenu();
+    switchTab('marketing');
+  }
+  window.logoutUser = logoutUser;
+
+  // ============ ENTER APP AFTER AUTH ============
+  async function enterApp(user){
+    currentUserEmail = user.email;
+    currentUserName = user.name;
+    const short = initials(user.name || user.email);
+    ifEl('headerAvatar', el => el.textContent = short);
+    ifEl('sidebarAvatar', el => el.textContent = short);
+    ifEl('menuUserName', el => el.textContent = user.name || user.email);
+    ifEl('sidebarUserName', el => el.textContent = user.name || user.email);
+    await loadServerData();
+    refreshBandUI();
+    refreshCheckinUI();
+    loadReminderUI();
+    refreshWorkoutsUI();
+    refreshJournalUI();
+    refreshGoalsUI();
+    refreshInsightsUI();
+    switchTab('dashboard');
+  }
+
+  async function restoreSession(){
+    const data = await api('/api/auth/me');
+    if(!data.user) return false;
+    await enterApp(data.user);
+    return true;
+  }
+
+  function switchTab(name){
+    const loggedIn = !!currentUserEmail;
+    if(name === 'dashboard' && !loggedIn){
+      window.location.href = 'auth.html';
+      return;
+    }
+    safeQueryAll('.view').forEach(v => v.classList.remove('active'));
+    const view = $id('view-' + name);
+    if(!view) return;
+    view.classList.add('active');
+    safeQueryAll('.navtab').forEach(btn => btn.classList.toggle('active', btn.dataset.navtab === name));
+
+    const marketingNav = $id('navMarketing');
+    const marketingCta = $id('marketingCta');
+    const dashboardActions = $id('dashboardActions');
+
+    if(name === 'dashboard'){
+      if(marketingNav) marketingNav.style.display = 'none';
+      if(marketingCta) marketingCta.style.display = 'none';
+      if(dashboardActions){ dashboardActions.classList.remove('hidden'); dashboardActions.classList.add('flex'); }
+      requestAnimationFrame(animateRings);
+    } else {
+      if(marketingNav) marketingNav.style.display = '';
+      if(marketingCta) marketingCta.style.display = '';
+      if(dashboardActions){ dashboardActions.classList.add('hidden'); dashboardActions.classList.remove('flex'); }
+      closeProfileMenu();
+    }
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+  window.switchTab = switchTab;
+
+  // ============ WEB BLUETOOTH: FIND & CONNECT REAL WATCH/BAND ============
+  async function scanForDevice(){
+    const errEl = $id('bandErrorMsg');
+    if(errEl) errEl.classList.add('hidden');
+
+    if(!navigator.bluetooth){
+      if(errEl){
+        errEl.textContent = 'Web Bluetooth isn\'t supported in this browser. Try Chrome or Edge on desktop or Android (it isn\'t available on iOS Safari).';
+        errEl.classList.remove('hidden');
+      }
+      return;
+    }
+
+    try {
+      const device = await navigator.bluetooth.requestDevice({
+        acceptAllDevices: true,
+        optionalServices: ['battery_service', 'heart_rate', 'device_information']
+      });
+
+      ifEl('bandStatusPill', el => el.textContent = 'Pairing…');
+
+      let batteryLevel = null;
+      try {
+        const server = await device.gatt.connect();
+        try {
+          const battService = await server.getPrimaryService('battery_service');
+          const battChar = await battService.getCharacteristic('battery_level');
+          const value = await battChar.readValue();
+          batteryLevel = value.getUint8(0);
+        } catch(innerErr){
+          // Device doesn't expose standard battery service — that's fine, still counts as connected.
+        }
+      } catch(gattErr){
+        // Some devices don't support web GATT connect (e.g. classic Bluetooth only) —
+        // we still record it as the user's paired band from the OS-level chooser.
+      }
+
+      const info = { name: device.name || 'Unnamed device', id: device.id, battery: batteryLevel, pairedAt: Date.now() };
+      if(currentUserEmail){ serverData.device = info; persist('/api/data/device', { info }); }
+      renderBandInfo(info);
+
+      device.addEventListener('gattserverdisconnected', () => {
+        ifEl('bandStatusPill', el => {
+          el.textContent = 'Disconnected';
+          el.className = 'text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-[color:var(--text-dim)] font-semibold';
+        });
+      });
+    } catch(err){
+      if(err.name === 'NotFoundError'){
+        errEl.textContent = 'No device selected.';
+      } else {
+        errEl.textContent = 'Could not connect: ' + err.message;
+      }
+      errEl.classList.remove('hidden');
+      ifEl('bandStatusPill', el => { el.textContent = 'Not connected'; });
+    }
+  }
+  window.scanForDevice = scanForDevice;
+
+  function forgetDevice(){
+    if(!currentUserEmail) return;
+    serverData.device = null;
+    api('/api/data/device', { method:'DELETE' }).catch(()=> showToast("Couldn't reach the server — try again."));
+    ifEl('bandStatusPill', el => {
+      el.textContent = 'Not connected';
+      el.className = 'text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-[color:var(--text-dim)] font-semibold';
+    });
+    ifEl('bandDeviceName', el => el.classList.add('hidden'));
+    ifEl('bandBatteryRow', el => { el.classList.add('hidden'); el.classList.remove('flex'); });
+    ifEl('bandConnectBtn', el => el.textContent = 'Scan & Connect');
+    ifEl('bandForgetBtn', el => el.classList.add('hidden'));
+    ifEl('sidebarUserSub', el => el.textContent = 'Mood Band · not connected');
+    ifEl('menuUserSub', el => el.textContent = 'Mood Band · not connected');
+    showToast('Band disconnected and forgotten.');
+  }
+  window.forgetDevice = forgetDevice;
+
+  function renderBandInfo(info){
+    ifEl('bandStatusPill', el => {
+      el.textContent = 'Connected';
+      el.className = 'text-[10px] px-2 py-0.5 rounded-full bg-[color:var(--g1)]/14 text-[color:var(--g1)] font-semibold';
+    });
+
+    ifEl('bandDeviceName', el => {
+      el.textContent = info.name;
+      el.classList.remove('hidden');
+    });
+
+    ifEl('bandBatteryRow', el => {
+      if(info.battery !== null && info.battery !== undefined){
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      } else {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+    });
+    ifEl('bandBatteryFill', el => { if(info.battery !== null && info.battery !== undefined) el.style.width = info.battery + '%'; });
+    ifEl('bandBatteryPct', el => { if(info.battery !== null && info.battery !== undefined) el.textContent = info.battery + '%'; });
+
+    ifEl('bandConnectBtn', el => el.textContent = 'Reconnect / Switch Device');
+    ifEl('bandForgetBtn', el => el.classList.remove('hidden'));
+    ifEl('sidebarUserSub', el => el.textContent = 'Mood Band · ' + info.name);
+    ifEl('menuUserSub', el => el.textContent = 'Mood Band · ' + info.name);
+  }
+
+  function refreshBandUI(){
+    if(!serverData.device) return;
+    renderBandInfo(serverData.device);
+  }
+
+  function toggleProfileMenu(){
+    ifEl('profileMenu', el => el.classList.toggle('hidden-menu'));
+  }
+  function closeProfileMenu(){
+    ifEl('profileMenu', el => el.classList.add('hidden-menu'));
+  }
+  window.toggleProfileMenu = toggleProfileMenu;
+  document.addEventListener('click', (e)=>{
+    const menu = $id('profileMenu');
+    const avatarBtn = e.target.closest('[onclick="toggleProfileMenu()"]');
+    if(menu && !menu.contains(e.target) && !avatarBtn){ menu.classList.add('hidden-menu'); }
+  });
+
+  // ============ PROFILE SETTINGS MODAL ============
+  function fieldMsg(id, msg, ok){
+    ifEl(id, el => {
+      el.textContent = msg;
+      el.className = (ok ? 'text-[color:var(--g1)]' : 'text-red-400') + ' text-[11px] mt-1.5';
+      el.classList.remove('hidden');
+    });
+  }
+
+  function openProfileSettings(){
+    if(!currentUserEmail) return;
+    ifEl('profileNameInput', el => el.value = currentUserName || '');
+    ifEl('profileCurrentPw', el => el.value = '');
+    ifEl('profileNewPw', el => el.value = '');
+    ifEl('profileNameMsg', el => el.classList.add('hidden'));
+    ifEl('profilePwMsg', el => el.classList.add('hidden'));
+    ifEl('deleteAccountBtn', el => { el.textContent = 'Delete account'; el.dataset.confirm = ''; });
+    ifEl('clearCheckinsBtn', el => { el.textContent = 'Clear check-in history'; el.dataset.confirm = ''; });
+    ifEl('profileModalOverlay', el => { el.classList.remove('hidden'); el.classList.add('flex'); });
+    closeProfileMenu();
+    setTimeout(()=> { const el = $id('profileNameInput'); if(el) el.focus(); }, 50);
+  }
+  window.openProfileSettings = openProfileSettings;
+
+  function closeProfileSettings(){
+    ifEl('profileModalOverlay', el => { el.classList.add('hidden'); el.classList.remove('flex'); });
+  }
+  window.closeProfileSettings = closeProfileSettings;
+  ifEl('profileModalOverlay', el => {
+    el.addEventListener('click', (e)=>{
+      if(e.target.id === 'profileModalOverlay') closeProfileSettings();
+    });
+  });
+
+  async function saveProfileName(){
+    const nameInput = $id('profileNameInput');
+    const name = nameInput ? nameInput.value.trim() : '';
+    if(!name){ fieldMsg('profileNameMsg', 'Name cannot be empty.', false); return; }
+    try{
+      await api('/api/account/name', { method:'PATCH', body: JSON.stringify({ name }) });
+    }catch(err){
+      fieldMsg('profileNameMsg', err.message, false);
+      return;
+    }
+    currentUserName = name;
+    ifEl('headerAvatar', el => el.textContent = initials(name));
+    ifEl('sidebarAvatar', el => el.textContent = initials(name));
+    ifEl('menuUserName', el => el.textContent = name);
+    ifEl('sidebarUserName', el => el.textContent = name);
+    fieldMsg('profileNameMsg', 'Name updated.', true);
+  }
+  window.saveProfileName = saveProfileName;
+
+  async function changeProfilePassword(){
+    const currentEl = $id('profileCurrentPw');
+    const nextEl = $id('profileNewPw');
+    const current = currentEl ? currentEl.value : '';
+    const next = nextEl ? nextEl.value : '';
+    if(next.length < 6){ fieldMsg('profilePwMsg', 'New password must be at least 6 characters.', false); return; }
+    try{
+      await api('/api/account/password', { method:'POST', body: JSON.stringify({ currentPassword: current, newPassword: next }) });
+    }catch(err){
+      fieldMsg('profilePwMsg', err.message, false);
+      return;
+    }
+    ifEl('profileCurrentPw', el => el.value = '');
+    ifEl('profileNewPw', el => el.value = '');
+    fieldMsg('profilePwMsg', 'Password updated.', true);
+  }
+  window.changeProfilePassword = changeProfilePassword;
+
+  function exportProfileData(){
+    if(!currentUserEmail) return;
+    const payload = {
+      name: currentUserName,
+      email: currentUserEmail,
+      pairedDevice: serverData.device || null,
+      checkins: serverData.checkins,
+      workouts: serverData.workouts,
+      goals: serverData.goals,
+      exportedAt: new Date().toISOString()
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'cortisol-account-data.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+  window.exportProfileData = exportProfileData;
+
+  function importProfileData(event){
+    const input = event.target;
+    const file = input && input.files ? input.files[0] : null;
+    if(!file || !currentUserEmail) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const data = JSON.parse(reader.result);
+        if(!data || typeof data !== 'object') throw new Error('bad format');
+        if(data.name){
+          await api('/api/account/name', { method:'PATCH', body: JSON.stringify({ name: data.name }) });
+          currentUserName = data.name;
+          ifEl('profileNameInput', el => el.value = data.name);
+          ifEl('headerAvatar', el => el.textContent = initials(data.name));
+          ifEl('sidebarAvatar', el => el.textContent = initials(data.name));
+          ifEl('menuUserName', el => el.textContent = data.name);
+          ifEl('sidebarUserName', el => el.textContent = data.name);
+        }
+        if(data.pairedDevice){
+          serverData.device = data.pairedDevice;
+          await persist('/api/data/device', { info: data.pairedDevice });
+          refreshBandUI();
+        }
+        fieldMsg('importMsg', 'Data imported successfully.', true);
+      } catch(err){
+        fieldMsg('importMsg', "Couldn't read that file — expected a Cortisol export.", false);
+      }
+      event.target.value = '';
+    };
+    reader.readAsText(file);
+  }
+  window.importProfileData = importProfileData;
+
+  async function deleteAccount(){
+    const btn = $id('deleteAccountBtn');
+    if(!btn) return;
+    if(btn.dataset.confirm !== 'yes'){
+      btn.dataset.confirm = 'yes';
+      btn.textContent = 'Click again to permanently delete';
+      return;
+    }
+    try{ await api('/api/account', { method:'DELETE' }); }
+    catch(err){ showToast("Couldn't delete account — check your connection and try again."); return; }
+    currentUserEmail = null;
+    currentUserName = null;
+    serverData = { checkins: [], workouts: [], goals: null, reminder: null, device: null };
+    closeProfileSettings();
+    switchTab('marketing');
+  }
+  window.deleteAccount = deleteAccount;
+
+  function clearCheckinHistory(){
+    const btn = $id('clearCheckinsBtn');
+    if(!btn) return;
+    if(btn.dataset.confirm !== 'yes'){
+      btn.dataset.confirm = 'yes';
+      btn.textContent = 'Click again to confirm';
+      return;
+    }
+    serverData.checkins = [];
+    persist('/api/data/checkins/clear');
+    btn.dataset.confirm = '';
+    btn.textContent = 'Clear check-in history';
+    refreshCheckinUI();
+    refreshJournalUI();
+    refreshGoalsUI();
+    refreshInsightsUI();
+    showToast('Check-in history cleared.');
+  }
+  window.clearCheckinHistory = clearCheckinHistory;
+
+  // ============ BOX BREATHING DRILL ============
+  const BREATH_PHASES = [
+    { label: 'Breathe in', secs: 4, size: 170 },
+    { label: 'Hold', secs: 4, size: 170 },
+    { label: 'Breathe out', secs: 4, size: 90 },
+    { label: 'Hold', secs: 4, size: 90 }
+  ];
+  const TOTAL_CYCLES = 4;
+  let breathTimer = null;
+  let breathPhaseIdx = 0;
+  let breathCycle = 0;
+  let breathSecsLeft = 4;
+
+  function startBreathingDrill(){
+    breathPhaseIdx = 0;
+    breathCycle = 0;
+    breathSecsLeft = BREATH_PHASES[0].secs;
+    ifEl('breathingOverlay', el => { el.classList.remove('hidden'); el.classList.add('flex'); });
+    ifEl('breathPhaseLabel', el => el.textContent = 'Get ready');
+    ifEl('breathCyclesLabel', el => el.textContent = 'Cycle 0 of ' + TOTAL_CYCLES);
+    setTimeout(runBreathStep, 800);
+  }
+  window.startBreathingDrill = startBreathingDrill;
+
+  function runBreathStep(){
+    clearInterval(breathTimer);
+    const phase = BREATH_PHASES[breathPhaseIdx];
+    ifEl('breathPhaseLabel', el => el.textContent = phase.label);
+    ifEl('breathCircle', el => { el.style.width = phase.size + 'px'; el.style.height = phase.size + 'px'; });
+    breathSecsLeft = phase.secs;
+    ifEl('breathCountLabel', el => el.textContent = breathSecsLeft);
+    ifEl('breathCyclesLabel', el => el.textContent = 'Cycle ' + (breathCycle + 1) + ' of ' + TOTAL_CYCLES);
+
+    breathTimer = setInterval(()=>{
+      breathSecsLeft--;
+      if(breathSecsLeft > 0){
+        ifEl('breathCountLabel', el => el.textContent = breathSecsLeft);
+        return;
+      }
+      clearInterval(breathTimer);
+      breathPhaseIdx++;
+      if(breathPhaseIdx >= BREATH_PHASES.length){
+        breathPhaseIdx = 0;
+        breathCycle++;
+      }
+      if(breathCycle >= TOTAL_CYCLES){
+        ifEl('breathPhaseLabel', el => el.textContent = 'Nice work');
+        ifEl('breathCountLabel', el => el.textContent = '');
+        setTimeout(stopBreathingDrill, 1600);
+        return;
+      }
+      runBreathStep();
+    }, 1000);
+  }
+
+  function stopBreathingDrill(){
+    clearInterval(breathTimer);
+    ifEl('breathingOverlay', el => { el.classList.add('hidden'); el.classList.remove('flex'); });
+    ifEl('breathCircle', el => { el.style.width = '90px'; el.style.height = '90px'; });
+    if(breathCycle >= TOTAL_CYCLES){
+      showToast('Drill complete — nice reset.');
+      const totalSecs = TOTAL_CYCLES * BREATH_PHASES.reduce((s,p)=>s+p.secs,0);
+      logWorkoutEntry('Breathing', Math.max(1, Math.round(totalSecs/60)), '', 'guided');
+    }
+  }
+  window.stopBreathingDrill = stopBreathingDrill;
+
+  document.addEventListener('keydown', (e)=>{
+    if(e.key !== 'Escape') return;
+    const breathingOverlay = $id('breathingOverlay');
+    if(breathingOverlay && !breathingOverlay.classList.contains('hidden')){
+      stopBreathingDrill();
+      return;
+    }
+    const profileModalOverlay = $id('profileModalOverlay');
+    if(profileModalOverlay && !profileModalOverlay.classList.contains('hidden')){
+      closeProfileSettings();
+      return;
+    }
+  });
+
+  document.addEventListener('keydown', (e)=>{
+    if(e.key !== 'Escape') return;
+    const themeModalOverlay = $id('themeModalOverlay');
+    if(themeModalOverlay && !themeModalOverlay.classList.contains('hidden')){
+      closeThemeSettings();
+      return;
+    }
+    const shareCardModalOverlay = $id('shareCardModalOverlay');
+    if(shareCardModalOverlay && !shareCardModalOverlay.classList.contains('hidden')){
+      closeShareCard();
+    }
+  });
+
+  // ============ DAILY CHECK-IN ============
+  const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
+  const CHECKIN_TAGS = ['Work', 'Sleep', 'Social', 'Health', 'Family', 'Money', 'Exercise'];
+  let selectedCheckinTags = [];
+
+  function renderCheckinTagPicker(){
+    const wrap = $id('checkinTagPicker');
+    if(!wrap) return;
+    wrap.innerHTML = CHECKIN_TAGS.map(tag => `
+      <button type="button" onclick="toggleCheckinTag('${tag}')" data-tag="${tag}" class="checkinTagChip pill glass px-3 py-1.5 rounded-full text-[11px] font-semibold border border-white/10 ${selectedCheckinTags.includes(tag) ? 'active' : ''}">${tag}</button>
+    `).join('');
+  }
+
+  function toggleCheckinTag(tag){
+    const idx = selectedCheckinTags.indexOf(tag);
+    if(idx === -1) selectedCheckinTags.push(tag); else selectedCheckinTags.splice(idx, 1);
+    renderCheckinTagPicker();
+  }
+  window.toggleCheckinTag = toggleCheckinTag;
+
+  function getCheckins(email){
+    return serverData.checkins || [];
+  }
+
+  function logCheckin(){
+    if(!currentUserEmail) return;
+    const slider = $id('checkinSlider');
+    const noteEl = $id('checkinNote');
+    const value = slider ? parseInt(slider.value, 10) : 5;
+    const note = noteEl ? noteEl.value.trim().slice(0, 140) : '';
+    const entry = { id: 'c' + Date.now() + Math.round(Math.random()*999), value, note, tags: selectedCheckinTags.slice(), ts: Date.now() };
+    serverData.checkins = [entry, ...(serverData.checkins || [])].slice(0, 200);
+    persist('/api/data/checkins', entry);
+    if(noteEl) noteEl.value = '';
+    selectedCheckinTags = [];
+    renderCheckinTagPicker();
+    refreshCheckinUI();
+    refreshJournalUI();
+    refreshGoalsUI();
+    refreshInsightsUI();
+    showToast('Check-in logged.');
+  }
+  window.logCheckin = logCheckin;
+
+  function deleteCheckinEntry(id, ts){
+    if(!currentUserEmail) return;
+    serverData.checkins = getCheckins(currentUserEmail).filter(e => (e.id ? e.id !== id : e.ts !== ts));
+    if(id) api('/api/data/checkins/' + encodeURIComponent(id), { method:'DELETE' }).catch(()=> showToast("Couldn't delete — check your connection."));
+    refreshCheckinUI();
+    refreshJournalUI();
+    refreshGoalsUI();
+    refreshInsightsUI();
+    showToast('Journal entry deleted.');
+  }
+  window.deleteCheckinEntry = deleteCheckinEntry;
+
+  function computeStreak(entries){
+    if(!entries.length) return 0;
+    const daySet = new Set(entries.map(e => new Date(e.ts).toDateString()));
+    let streak = 0;
+    let cursor = new Date();
+    // if no entry today yet, streak counts back from yesterday instead
+    if(!daySet.has(cursor.toDateString())) cursor.setDate(cursor.getDate() - 1);
+    while(daySet.has(cursor.toDateString())){
+      streak++;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    return streak;
+  }
+
+  function refreshCheckinUI(){
+    if(!currentUserEmail) return;
+    const entries = getCheckins(currentUserEmail);
+    ifEl('checkinTodayBadge', el => el.classList.toggle('hidden', !(entries[0] && sameDay(entries[0].ts, Date.now()))));
+
+    const streak = computeStreak(entries);
+    ifEl('checkinStreakBadge', el => {
+      if(streak >= 2){
+        el.textContent = streak + '-day streak';
+        el.classList.remove('hidden');
+      } else {
+        el.classList.add('hidden');
+      }
+    });
+
+    const list = $id('checkinHistory');
+    if(list){
+      list.innerHTML = '';
+      entries.slice(0, 5).forEach(entry => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between py-2 border-b border-white/[0.06] last:border-0';
+        const color = entry.value >= 7 ? '#f87171' : entry.value >= 4 ? '#b6ff3c' : '#2cffa6';
+        const date = new Date(entry.ts);
+        const dateStr = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' · ' + date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+        row.innerHTML =
+          '<div class="flex items-center gap-2.5 min-w-0">' +
+            '<span class="w-2 h-2 rounded-full shrink-0" style="background:' + color + '"></span>' +
+            '<span class="text-[12px] text-[color:var(--text-dim)] truncate">' + (entry.note ? escapeHtml(entry.note) : dateStr) + '</span>' +
+          '</div>' +
+          '<span class="text-[12px] font-bold tabular shrink-0 ml-3">' + entry.value + '/10</span>';
+        list.appendChild(row);
+      });
+    }
+
+    renderWeeklyChart(entries);
+  }
+
+  function renderWeeklyChart(entries){
+    const emptyNote = $id('weeklyEmptyNote');
+    const dayLabels = $id('weeklyDayLabels');
+    const deltaEl = $id('weeklyReportDelta');
+
+    if(!entries || entries.length === 0){
+      if(emptyNote) emptyNote.classList.remove('hidden');
+      return;
+    }
+    if(emptyNote) emptyNote.classList.add('hidden');
+
+    // bucket entries into the last 7 calendar days (oldest -> newest), averaging same-day values
+    const days = [];
+    for(let i = 6; i >= 0; i--){
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      days.push(d);
+    }
+    const buckets = days.map(d => {
+      const dayEntries = entries.filter(e => sameDay(e.ts, d));
+      const avg = dayEntries.length ? dayEntries.reduce((s,e)=>s+e.value,0) / dayEntries.length : null;
+      return avg;
+    });
+
+    if(dayLabels) dayLabels.innerHTML = days.map(d => '<span>' + d.toLocaleDateString(undefined,{ weekday:'short' }) + '</span>').join('');
+
+    // interpolate through missing days so the line stays continuous
+    const known = buckets.map((v,i)=> v===null ? null : i).filter(v=>v!==null);
+    const filled = buckets.map((v,i)=>{
+      if(v !== null) return v;
+      if(known.length === 0) return 5;
+      const prev = known.filter(k=>k<=i).pop();
+      const next = known.find(k=>k>=i);
+      if(prev===undefined) return buckets[next];
+      if(next===undefined) return buckets[prev];
+      if(prev===next) return buckets[prev];
+      const t = (i - prev) / (next - prev);
+      return buckets[prev] + (buckets[next] - buckets[prev]) * t;
+    });
+
+    // 1 (calm) -> y=118 near bottom, 10 (wired) -> y=14 near top (higher stress plots higher for visibility)
+    const pts = filled.map((v, i) => {
+      const x = (600 / 6) * i;
+      const y = 118 - ((v - 1) / 9) * 104;
+      return [x, y];
+    });
+    const lineStr = pts.map(p => p[0] + ',' + p[1]).join(' ');
+    const areaStr = lineStr + ' ' + pts[pts.length-1][0] + ',140 ' + pts[0][0] + ',140';
+    const weeklyPolyline = $id('weeklyPolyline');
+    const weeklyPolygon = $id('weeklyPolygon');
+    if(weeklyPolyline) weeklyPolyline.setAttribute('points', lineStr);
+    if(weeklyPolygon) weeklyPolygon.setAttribute('points', areaStr);
+
+    const dots = $id('weeklyDots');
+    if(dots){
+      dots.innerHTML = '';
+      pts.forEach((p, i) => {
+        if(buckets[i] === null) return; // only mark days that actually have a real entry
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('cx', p[0]);
+        circle.setAttribute('cy', p[1]);
+        circle.setAttribute('r', 4.5);
+        circle.setAttribute('fill', '#0b0f17');
+        circle.setAttribute('stroke', '#1fe07c');
+        circle.setAttribute('stroke-width', '2.5');
+        dots.appendChild(circle);
+      });
+    }
+    pts.forEach((p, i) => {
+      if(buckets[i] === null) return; // only mark days that actually have a real entry
+      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      circle.setAttribute('cx', p[0]);
+      circle.setAttribute('cy', p[1]);
+      circle.setAttribute('r', 4.5);
+      circle.setAttribute('fill', '#0b0f17');
+      circle.setAttribute('stroke', '#1fe07c');
+      circle.setAttribute('stroke-width', '2.5');
+      dots.appendChild(circle);
+    });
+
+    const firstHalf = filled.slice(0, 3).reduce((s,v)=>s+v,0) / 3;
+    const secondHalf = filled.slice(4).reduce((s,v)=>s+v,0) / 3;
+    if(firstHalf > 0){
+      const pctChange = Math.round(((secondHalf - firstHalf) / firstHalf) * 100);
+      const improving = pctChange <= 0;
+      deltaEl.textContent = (improving ? '' : '+') + pctChange + '% w/w';
+      deltaEl.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full ' +
+        (improving ? 'bg-[color:var(--g1)]/14 text-[color:var(--g1)]' : 'bg-red-400/14 text-red-400');
+    }
+  }
+
+  function escapeHtml(str){
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  // ============ TRAINING: GUIDED LIBRARY + LOGGING ============
+
+  const TRAINING_LIBRARY = [
+    { id:'breathing',  name:'Box Breathing',      desc:'4-4-4-4 breathing to reset your nervous system.',      minutes:1,  category:'Breathing',      color:'g1', icon:'M13 2 3 14h7l-1 8 10-12h-7l1-8z' },
+    { id:'meditation', name:'5-Min Meditation',   desc:'A short guided stillness session to quiet the mind.',  minutes:5,  category:'Meditation',      color:'g2', icon:'M12 3a5 5 0 015 5c0 3-2 4-2 7H9c0-3-2-4-2-7a5 5 0 015-5z' },
+    { id:'hiit',       name:'HIIT Intervals',     desc:'8 rounds of 20s work / 10s rest.',                     minutes:4,  category:'HIIT',            color:'g3', icon:'M4 12h16M4 12a2 2 0 100-4 2 2 0 000 4zM20 12a2 2 0 100-4 2 2 0 000 4z', mode:'interval', work:20, rest:10, rounds:8 },
+    { id:'yoga',       name:'Wind-down Yoga',     desc:'Gentle stretches to lower cortisol before bed.',       minutes:15, category:'Yoga',            color:'g1', icon:'M20 12.5A8.5 8.5 0 1111.5 4a6.8 6.8 0 008.5 8.5z' },
+    { id:'walk',       name:'Recovery Walk',      desc:'An easy walk to help clear stress hormones.',          minutes:20, category:'Recovery Walk',   color:'g2', icon:'M12 21s-7-4.35-9.5-8.5C.7 8.9 2.4 5 6 5c2 0 3.3 1.1 4 2.2C10.7 6.1 12 5 14 5c3.6 0 5.3 3.9 3.5 7.5C19 16.65 12 21 12 21z' },
+    { id:'strength',   name:'Strength Circuit',   desc:'A structured resistance session, at your own pace.',   minutes:30, category:'Strength',        color:'g3', icon:'M6 7v10M18 7v10M2 12h2M20 12h2M6 12h12' }
+  ];
+
+  function renderTrainingLibrary(){
+    const wrap = $id('trainingLibrary');
+    if(!wrap) return;
+    wrap.innerHTML = TRAINING_LIBRARY.map(item => `
+      <div class="glass rounded-2xl p-4 card-hover flex flex-col">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" class="text-[color:var(--${item.color})] mb-2"><path d="${item.icon}" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>
+        <p class="text-[12.5px] font-semibold">${item.name}</p>
+        <p class="text-[11px] text-[color:var(--text-mute)] mt-0.5 mb-3 flex-1">${item.desc}</p>
+        <button onclick="startTrainingSession('${item.id}')" class="w-full py-2 rounded-xl font-semibold text-[11.5px] text-[#05170f] bg-gradient-to-r from-[color:var(--${item.color})] to-[color:var(--g2)] active:scale-[.98] transition">Start · ${item.minutes} min</button>
+      </div>
+    `).join('');
+  }
+
+  let sessionTimer = null;
+  let sessionActiveItem = null;
+  let sessionElapsedSecs = 0;
+  let sessionPhase = { label:'Work', secsLeft:0, roundIdx:0 };
+
+  function startTrainingSession(id){
+    const item = TRAINING_LIBRARY.find(t => t.id === id);
+    if(!item) return;
+    if(item.id === 'breathing'){ startBreathingDrill(); return; }
+
+    sessionActiveItem = item;
+    sessionElapsedSecs = 0;
+    ifEl('sessionTitleLabel', el => el.textContent = item.name);
+    ifEl('sessionOverlay', el => { el.classList.remove('hidden'); el.classList.add('flex'); });
+
+    if(item.mode === 'interval'){
+      sessionPhase = { label:'Work', secsLeft:item.work, roundIdx:0 };
+      ifEl('sessionSubLabel', el => el.textContent = 'Round 1 of ' + item.rounds);
+    } else {
+      sessionPhase = { label:'In progress', secsLeft:item.minutes*60, roundIdx:0 };
+      ifEl('sessionSubLabel', el => el.textContent = item.desc);
+    }
+    tickTrainingSession();
+    clearInterval(sessionTimer);
+    sessionTimer = setInterval(tickTrainingSession, 1000);
+  }
+  window.startTrainingSession = startTrainingSession;
+
+  function formatClock(secs){
+    const m = Math.floor(secs/60), s = secs%60;
+    return String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+  }
+
+  function tickTrainingSession(){
+    const item = sessionActiveItem;
+    if(!item) return;
+    ifEl('sessionPhaseLabel', el => el.textContent = sessionPhase.label);
+    ifEl('sessionCountLabel', el => el.textContent = formatClock(sessionPhase.secsLeft));
+
+    if(item.mode === 'interval'){
+      if(sessionPhase.secsLeft <= 0){
+        if(sessionPhase.label === 'Work'){
+          sessionPhase.label = 'Rest';
+          sessionPhase.secsLeft = item.rest;
+        } else {
+          sessionPhase.roundIdx++;
+          if(sessionPhase.roundIdx >= item.rounds){ endTrainingSession(true); return; }
+          sessionPhase.label = 'Work';
+          sessionPhase.secsLeft = item.work;
+        }
+        ifEl('sessionSubLabel', el => el.textContent = 'Round ' + (sessionPhase.roundIdx+1) + ' of ' + item.rounds);
+      }
+    } else {
+      if(sessionPhase.secsLeft <= 0){ endTrainingSession(true); return; }
+    }
+    sessionPhase.secsLeft--;
+    sessionElapsedSecs++;
+  }
+
+  function endTrainingSession(completed){
+    clearInterval(sessionTimer);
+    ifEl('sessionOverlay', el => { el.classList.add('hidden'); el.classList.remove('flex'); });
+    const item = sessionActiveItem;
+    sessionActiveItem = null;
+    if(!item) return;
+    const minutes = Math.max(1, Math.round(sessionElapsedSecs/60));
+    if(completed){
+      showToast('Session complete — nice work.');
+      logWorkoutEntry(item.category, item.minutes, '', 'guided');
+    } else if(sessionElapsedSecs >= 20){
+      showToast('Session ended — logged ' + minutes + ' min.');
+      logWorkoutEntry(item.category, minutes, '', 'guided');
+    }
+  }
+  window.endTrainingSession = endTrainingSession;
+
+  document.addEventListener('keydown', (e)=>{
+    if(e.key !== 'Escape') return;
+    const sessionOverlay = $id('sessionOverlay');
+    if(sessionOverlay && !sessionOverlay.classList.contains('hidden')){
+      endTrainingSession(false);
+    }
+  });
+
+  function getWorkouts(email){
+    return serverData.workouts || [];
+  }
+
+  function logWorkoutEntry(category, minutes, note, source){
+    if(!currentUserEmail) return;
+    const entry = { id: 'w' + Date.now() + Math.round(Math.random()*999), category, minutes, note: (note||'').slice(0,140), ts: Date.now(), source };
+    serverData.workouts = [entry, ...(serverData.workouts || [])].slice(0, 60);
+    persist('/api/data/workouts', entry);
+    refreshWorkoutsUI();
+  }
+
+  function logManualWorkout(){
+    if(!currentUserEmail) return;
+    const categoryEl = $id('logWorkoutType');
+    const minutesEl = $id('logWorkoutMinutes');
+    const noteEl = $id('logWorkoutNote');
+    const category = categoryEl ? categoryEl.value : 'Other';
+    const minutes = minutesEl ? Math.min(240, Math.max(1, parseInt(minutesEl.value, 10) || 1)) : 1;
+    const note = noteEl ? noteEl.value.trim() : '';
+    logWorkoutEntry(category, minutes, note, 'manual');
+    if(noteEl) noteEl.value = '';
+    showToast('Workout logged.');
+  }
+  window.logManualWorkout = logManualWorkout;
+
+  function deleteWorkoutEntry(id){
+    if(!currentUserEmail) return;
+    serverData.workouts = getWorkouts(currentUserEmail).filter(e => e.id !== id);
+    api('/api/data/workouts/' + encodeURIComponent(id), { method:'DELETE' }).catch(()=> showToast("Couldn't delete — check your connection."));
+    refreshWorkoutsUI();
+  }
+  window.deleteWorkoutEntry = deleteWorkoutEntry;
+
+  function clearWorkoutHistory(){
+    const btn = $id('clearWorkoutsBtn');
+    if(!btn) return;
+    if(btn.dataset.confirm !== 'yes'){
+      btn.dataset.confirm = 'yes';
+      btn.textContent = 'Click again to confirm';
+      return;
+    }
+    if(currentUserEmail){ serverData.workouts = []; persist('/api/data/workouts/clear'); }
+    btn.dataset.confirm = '';
+    btn.textContent = 'Clear history';
+    refreshWorkoutsUI();
+    showToast('Training history cleared.');
+  }
+  window.clearWorkoutHistory = clearWorkoutHistory;
+
+  function relativeDay(ts){
+    const d = new Date(ts);
+    if(sameDay(ts, Date.now())) return 'Today';
+    const yesterday = new Date(); yesterday.setDate(yesterday.getDate()-1);
+    if(sameDay(ts, yesterday.getTime())) return 'Yesterday';
+    return d.toLocaleDateString(undefined, { weekday:'short', month:'short', day:'numeric' });
+  }
+
+  function refreshWorkoutsUI(){
+    if(!currentUserEmail) return;
+    const entries = getWorkouts(currentUserEmail);
+    const weekAgo = Date.now() - 7*24*60*60*1000;
+    const weekEntries = entries.filter(e => e.ts >= weekAgo);
+    const totalMin = weekEntries.reduce((s,e)=>s+e.minutes, 0);
+    const count = weekEntries.length;
+    const avg = count ? Math.round(totalMin/count) : 0;
+    const streak = computeStreak(entries);
+
+    const fmt = (m) => m >= 60 ? Math.floor(m/60) + 'h ' + (m%60) + 'm' : m + 'm';
+    ifEl('wkActiveTime', el => el.textContent = fmt(totalMin));
+    ifEl('wkSessionCount', el => el.textContent = count);
+    ifEl('wkAvgSession', el => el.textContent = fmt(avg));
+    ifEl('wkStreak', el => el.textContent = streak);
+
+    // category breakdown for the week, as proportional bars
+    const breakdownEl = $id('wkCategoryBreakdown');
+    if(breakdownEl){
+      const byCat = {};
+      weekEntries.forEach(e => { byCat[e.category] = (byCat[e.category]||0) + e.minutes; });
+      const cats = Object.keys(byCat).sort((a,b)=>byCat[b]-byCat[a]);
+      if(!cats.length){
+        breakdownEl.innerHTML = `<p class="text-[11px] text-[color:var(--text-mute)]">No sessions logged this week yet.</p>`;
+      } else {
+        const max = Math.max(...cats.map(c=>byCat[c]));
+        breakdownEl.innerHTML = cats.map(c => `
+          <div class="flex items-center gap-3">
+            <span class="text-[11px] text-[color:var(--text-dim)] w-28 shrink-0 truncate">${escapeHtml(c)}</span>
+            <div class="flex-1 h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+              <div class="h-full rounded-full bg-gradient-to-r from-[color:var(--g1)] to-[color:var(--g2)]" style="width:${Math.round((byCat[c]/max)*100)}%"></div>
+            </div>
+            <span class="text-[11px] tabular text-[color:var(--text-mute)] w-12 text-right shrink-0">${fmt(byCat[c])}</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    // populate/preserve the type filter dropdown
+    const filterEl = $id('workoutFilterType');
+    let filterValue = 'all';
+    if(filterEl){
+      filterValue = filterEl.value || 'all';
+      const allCats = Array.from(new Set(entries.map(e => e.category))).sort();
+      const optionsHtml = ['<option value="all">All types</option>'].concat(
+        allCats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`)
+      ).join('');
+      if(filterEl.innerHTML !== optionsHtml) filterEl.innerHTML = optionsHtml;
+      if(allCats.includes(filterValue) || filterValue === 'all') filterEl.value = filterValue;
+      else { filterEl.value = 'all'; filterValue = 'all'; }
+    }
+
+    const listEl = $id('workoutLogList');
+    const emptyEl = $id('workoutEmptyState');
+    const filtered = filterValue === 'all' ? entries : entries.filter(e => e.category === filterValue);
+    const recent = filtered.slice(0, 8);
+    if(emptyEl){
+      emptyEl.classList.toggle('hidden', recent.length > 0);
+      emptyEl.textContent = entries.length && !recent.length
+        ? 'No sessions match this filter.'
+        : 'No sessions logged yet — start a guided session above or log one manually.';
+    }
+    if(listEl){
+      listEl.innerHTML = recent.map(e => `
+        <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-white/[0.03]">
+          <div class="min-w-0">
+            <p class="text-[12.5px] font-semibold truncate">${escapeHtml(e.category)} <span class="text-[color:var(--text-mute)] font-normal">· ${e.minutes} min</span></p>
+            <p class="text-[11px] text-[color:var(--text-mute)] truncate">${relativeDay(e.ts)}${e.note ? ' · ' + escapeHtml(e.note) : ''}</p>
+          </div>
+          <button onclick="deleteWorkoutEntry('${e.id}')" class="shrink-0 text-[color:var(--text-mute)] hover:text-red-400 transition" aria-label="Delete entry">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+      `).join('');
+    }
+    refreshGoalsUI();
+    refreshInsightsUI();
+    renderSmartRecommendation();
+  }
+
+  // ============ SMART SESSION RECOMMENDATIONS ============
+  let smartRecCurrentId = 'meditation';
+  let smartRecCandidates = [];
+  let smartRecIdx = 0;
+
+  function renderSmartRecommendation(){
+    if(!currentUserEmail) return;
+    const titleEl = $id('smartRecTitle');
+    const reasonEl = $id('smartRecReason');
+    if(!titleEl) return;
+
+    const checkins = getCheckins(currentUserEmail);
+    const weekAgo = Date.now() - 7*24*60*60*1000;
+    const recentCheckins = checkins.filter(e => e.ts >= Date.now() - 3*24*60*60*1000);
+    const weekWorkouts = getWorkouts(currentUserEmail).filter(e => e.ts >= weekAgo);
+
+    if(!checkins.length){
+      smartRecCandidates = [];
+      smartRecCurrentId = 'meditation';
+      titleEl.textContent = 'Log a check-in to get a recommendation';
+      reasonEl.textContent = "We'll pick a session based on your recent stress check-ins and training volume.";
+      setSmartRecIcon(null);
+      return;
+    }
+
+    const sample = recentCheckins.length ? recentCheckins : checkins.slice(0, 1);
+    const avg = sample.reduce((s,e)=>s+e.value,0) / sample.length;
+    const sessionsThisWeek = weekWorkouts.length;
+
+    // ranked list of candidates so the reroll button has somewhere sensible to go
+    if(avg >= 7){
+      smartRecCandidates = [
+        { id:'breathing', reason: `Your recent check-ins average ${avg.toFixed(1)}/10 — a short breathing drill is the fastest way to bring your nervous system back down.` },
+        { id:'meditation', reason: `Stress is running high (avg ${avg.toFixed(1)}/10) — a short meditation can also help you reset.` },
+        { id:'yoga', reason: `If breathing and meditation aren't your thing, gentle yoga can lower stress just as effectively.` }
+      ];
+    } else if(avg >= 4.5){
+      smartRecCandidates = [
+        { id:'meditation', reason: `Stress has been moderate lately (avg ${avg.toFixed(1)}/10). A short meditation can help keep it from creeping higher.` },
+        { id:'breathing', reason: `A quick breathing drill also works well at this stress level and takes under a minute.` },
+        { id:'walk', reason: `A recovery walk is a lower-intensity option that still helps regulate stress.` }
+      ];
+    } else if(sessionsThisWeek < 2){
+      smartRecCandidates = [
+        { id:'hiit', reason: `Stress is calm (avg ${avg.toFixed(1)}/10) and you've only trained ${sessionsThisWeek} time${sessionsThisWeek===1?'':'s'} this week — good window for a HIIT session.` },
+        { id:'strength', reason: `A strength circuit is another solid option to build your training volume this week.` },
+        { id:'walk', reason: `Prefer something lighter? A recovery walk still counts toward this week's training goal.` }
+      ];
+    } else {
+      smartRecCandidates = [
+        { id:'yoga', reason: `You're calm and already active this week — wind-down yoga will support recovery without adding load.` },
+        { id:'meditation', reason: `A short meditation is another good low-load option to round out the week.` },
+        { id:'walk', reason: `A recovery walk keeps momentum going without overtraining.` }
+      ];
+    }
+    smartRecIdx = 0;
+    applySmartRecCandidate();
+  }
+  window.renderSmartRecommendation = renderSmartRecommendation;
+
+  function applySmartRecCandidate(){
+    if(!smartRecCandidates.length) return;
+    const c = smartRecCandidates[smartRecIdx];
+    const pick = TRAINING_LIBRARY.find(t => t.id === c.id);
+    if(!pick) return;
+    smartRecCurrentId = pick.id;
+    ifEl('smartRecTitle', el => el.textContent = pick.name + ' · ' + pick.minutes + ' min');
+    ifEl('smartRecReason', el => el.textContent = c.reason);
+    setSmartRecIcon(pick);
+  }
+
+  function setSmartRecIcon(pick){
+    const icon = $id('smartRecIcon');
+    if(!icon) return;
+    const path = pick ? pick.icon : 'M12 3l1.8 4.8L19 9l-4.5 3.2L15.8 18 12 15l-3.8 3 1.3-5.8L5 9l5.2-1.2L12 3z';
+    icon.innerHTML = `<path d="${path}" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>`;
+  }
+
+  function rerollSmartRecommendation(){
+    if(!smartRecCandidates.length) return;
+    smartRecIdx = (smartRecIdx + 1) % smartRecCandidates.length;
+    applySmartRecCandidate();
+  }
+  window.rerollSmartRecommendation = rerollSmartRecommendation;
+
+  function startSmartRecommendation(){
+    startTrainingSession(smartRecCurrentId);
+  }
+  window.startSmartRecommendation = startSmartRecommendation;
+
+  renderTrainingLibrary();
+
+  // ============ JOURNAL ============
+  let journalActiveTag = 'all';
+
+  function renderJournalUI(){
+    const wrap = $id('journalTagFilters');
+    if(!wrap) return;
+    const chips = ['all', ...CHECKIN_TAGS];
+    wrap.innerHTML = chips.map(tag => `
+      <button type="button" onclick="setJournalFilter('${tag}')" class="journalTagChip pill glass px-3 py-1.5 rounded-full text-[11px] font-semibold border border-white/10 ${journalActiveTag === tag ? 'active' : ''}">${tag === 'all' ? 'All' : tag}</button>
+    `).join('');
+  }
+
+  function setJournalFilter(tag){
+    journalActiveTag = tag;
+    refreshJournalUI();
+  }
+  window.setJournalFilter = setJournalFilter;
+
+  function refreshJournalUI(){
+    if(!currentUserEmail) return;
+    renderJournalUI();
+    const allEntries = getCheckins(currentUserEmail);
+    const searchEl = $id('journalSearch');
+    const search = searchEl ? (searchEl.value || '').toLowerCase().trim() : '';
+    let entries = allEntries;
+    if(journalActiveTag !== 'all'){
+      entries = entries.filter(e => (e.tags||[]).includes(journalActiveTag));
+    }
+    if(search){
+      entries = entries.filter(e => (e.note||'').toLowerCase().includes(search));
+    }
+    const sortEl = $id('journalSort');
+    if(sortEl && sortEl.value === 'oldest'){
+      entries = entries.slice().sort((a,b)=>a.ts-b.ts);
+    } else {
+      entries = entries.slice().sort((a,b)=>b.ts-a.ts);
+    }
+
+    // stats row: total entries, 7-day average stress, current streak
+    const weekAgo = Date.now() - 7*24*60*60*1000;
+    const weekEntries = allEntries.filter(e => e.ts >= weekAgo);
+    const weekAvg = weekEntries.length ? (weekEntries.reduce((s,e)=>s+e.value,0)/weekEntries.length).toFixed(1) : '—';
+    ifEl('journalStatCount', el => el.textContent = allEntries.length);
+    ifEl('journalStatAvg', el => el.textContent = weekAvg === '—' ? '—' : weekAvg + '/10');
+    ifEl('journalStatStreak', el => el.textContent = computeStreak(allEntries));
+
+    const listEl = $id('journalList');
+    const emptyEl = $id('journalEmptyState');
+    if(emptyEl) emptyEl.classList.toggle('hidden', entries.length > 0);
+    if(listEl) listEl.innerHTML = entries.slice(0, 50).map(e => `
+      <div class="px-4 py-3 rounded-xl bg-white/[0.03] group">
+        <div class="flex items-center justify-between gap-3 mb-1">
+          <p class="text-[12.5px] font-semibold">${relativeDay(e.ts)} <span class="text-[color:var(--text-mute)] font-normal">· stress ${e.value}/10</span></p>
+          <div class="flex items-center gap-2 shrink-0">
+            <p class="text-[10.5px] text-[color:var(--text-mute)]">${new Date(e.ts).toLocaleTimeString(undefined, {hour:'numeric', minute:'2-digit'})}</p>
+            <button onclick="deleteCheckinEntry('${e.id||''}', ${e.ts})" class="text-[color:var(--text-mute)] hover:text-red-400 transition" aria-label="Delete journal entry">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+          </div>
+        </div>
+        ${e.note ? `<p class="text-[12px] text-[color:var(--text-dim)] leading-snug mb-1.5">${escapeHtml(e.note)}</p>` : ''}
+        ${(e.tags && e.tags.length) ? `<div class="flex flex-wrap gap-1.5">${e.tags.map(t => `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/[0.06] text-[color:var(--text-dim)]">${t}</span>`).join('')}</div>` : ''}
+      </div>
+    `).join('');
+    renderMoodHeatmap(allEntries);
+  }
+  window.refreshJournalUI = refreshJournalUI;
+
+  function exportJournal(){
+    if(!currentUserEmail) return;
+    const entries = getCheckins(currentUserEmail).slice().sort((a,b)=>b.ts-a.ts);
+    if(!entries.length){ showToast('No journal entries to export yet.'); return; }
+    const lines = entries.map(e => {
+      const date = new Date(e.ts).toLocaleString(undefined, { dateStyle:'medium', timeStyle:'short' });
+      const tags = (e.tags && e.tags.length) ? ' [' + e.tags.join(', ') + ']' : '';
+      const note = e.note ? '\n  ' + e.note : '';
+      return `${date} — stress ${e.value}/10${tags}${note}`;
+    });
+    const blob = new Blob([lines.join('\n\n')], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'cortisol-journal-' + new Date().toISOString().slice(0,10) + '.txt';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast('Journal exported.');
+  }
+  window.exportJournal = exportJournal;
+
+  // ============ MOOD CALENDAR HEATMAP ============
+  function moodColor(avg){
+    if(avg === null) return 'rgba(255,255,255,0.06)';
+    if(avg >= 7) return '#f87171';
+    if(avg >= 4) return '#b6ff3c';
+    return '#1fe07c';
+  }
+
+  let moodHeatmapEntries = [];
+
+  function renderMoodHeatmap(entries){
+    const wrap = $id('moodHeatmap');
+    const emptyEl = $id('moodHeatmapEmpty');
+    const detailEl = $id('moodHeatmapDetail');
+    if(!wrap) return;
+    moodHeatmapEntries = entries;
+    if(emptyEl) emptyEl.classList.toggle('hidden', entries.length > 0);
+    if(detailEl) detailEl.classList.add('hidden');
+    if(!entries.length){ wrap.innerHTML = ''; return; }
+
+    const WEEKS = 14;
+    const totalDays = WEEKS * 7;
+    // build day buckets, oldest first, ending today, aligned to weeks starting Sunday
+    const today = new Date(); today.setHours(0,0,0,0);
+    const endDow = today.getDay(); // 0=Sun..6=Sat
+    const start = new Date(today);
+    start.setDate(start.getDate() - (totalDays - 1) - (6 - endDow));
+
+    const byDay = {};
+    entries.forEach(e => {
+      const key = new Date(e.ts).toDateString();
+      (byDay[key] = byDay[key] || []).push(e);
+    });
+
+    const cols = [];
+    let cursor = new Date(start);
+    for(let w = 0; w < WEEKS + 1; w++){
+      const col = [];
+      for(let d = 0; d < 7; d++){
+        const key = cursor.toDateString();
+        const dayEntries = byDay[key];
+        const avg = dayEntries ? dayEntries.reduce((s,v)=>s+v.value,0)/dayEntries.length : null;
+        col.push({ date: new Date(cursor), avg, count: dayEntries ? dayEntries.length : 0 });
+        cursor.setDate(cursor.getDate() + 1);
+      }
+      cols.push(col);
+      if(cursor > today) break;
+    }
+
+    let prevMonth = -1;
+    const monthLabels = cols.map(col => {
+      const m = col[0].date.getMonth();
+      const label = m !== prevMonth ? col[0].date.toLocaleDateString(undefined,{month:'short'}) : '';
+      prevMonth = m;
+      return label;
+    });
+
+    const WEEKDAY_LABELS = ['', 'Mon', '', 'Wed', '', 'Fri', ''];
+
+    wrap.innerHTML = `
+      <div class="flex gap-[3px]">
+        <div class="flex flex-col gap-[3px] mr-1.5 pt-[15px]">
+          ${WEEKDAY_LABELS.map(l => `<div class="w-6 h-[13px] text-[9px] leading-[13px] text-[color:var(--text-mute)]">${l}</div>`).join('')}
+        </div>
+        <div>
+          <div class="inline-flex gap-[3px] mb-1">
+            ${cols.map((c, i) => `<div class="w-[13px] text-[9px] text-[color:var(--text-mute)]">${monthLabels[i]}</div>`).join('')}
+          </div>
+          <div class="inline-flex gap-[3px]">
+            ${cols.map((col, ci) => `
+              <div class="flex flex-col gap-[3px]">
+                ${col.map((cell, di) => {
+                  if(cell.date > today) return `<div class="w-[13px] h-[13px]"></div>`;
+                  const dateStr = cell.date.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+                  const title = cell.avg !== null ? dateStr + ' — stress ' + cell.avg.toFixed(1) + '/10' : dateStr + ' — no check-in';
+                  return `<div class="w-[13px] h-[13px] rounded-[3px] cursor-pointer hover:ring-1 hover:ring-white/40 transition" style="background:${moodColor(cell.avg)}" title="${title}" onclick="selectMoodHeatmapDay(${ci},${di})"></div>`;
+                }).join('')}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+    window._moodHeatmapCols = cols;
+  }
+
+  function selectMoodHeatmapDay(ci, di){
+    const cols = window._moodHeatmapCols;
+    if(!cols) return;
+    const cell = cols[ci][di];
+    const detailEl = $id('moodHeatmapDetail');
+    const dateStr = cell.date.toLocaleDateString(undefined,{weekday:'long', month:'short', day:'numeric'});
+    if(cell.avg === null){
+      detailEl.innerHTML = `
+        <div><p class="text-[12.5px] font-semibold">${dateStr}</p><p class="text-[11.5px] text-[color:var(--text-mute)] mt-0.5">No check-in logged.</p></div>
+      `;
+    } else {
+      detailEl.innerHTML = `
+        <div class="min-w-0">
+          <p class="text-[12.5px] font-semibold">${dateStr} <span class="text-[color:var(--text-mute)] font-normal">· ${cell.count} check-in${cell.count===1?'':'s'}</span></p>
+          <p class="text-[11.5px] text-[color:var(--text-dim)] mt-0.5">Average stress that day.</p>
+        </div>
+        <span class="text-[16px] font-display font-bold tabular shrink-0" style="color:${moodColor(cell.avg)}">${cell.avg.toFixed(1)}/10</span>
+      `;
+    }
+    detailEl.classList.remove('hidden');
+  }
+  window.selectMoodHeatmapDay = selectMoodHeatmapDay;
+
+  ifEl('journalSearch', el => el.addEventListener('input', refreshJournalUI));
+
+  // ============ GOALS ============
+  const MINDFUL_CATEGORIES = ['Breathing', 'Meditation', 'Yoga'];
+  function getGoals(email){
+    const defaults = { checkinTarget: 7, trainingTarget: 3, mindfulTarget: 60 };
+    return Object.assign(defaults, serverData.goals || {});
+  }
+
+  function saveGoalsFromInputs(){
+    if(!currentUserEmail) return;
+    const checkinEl = $id('goalCheckinTarget');
+    const trainingEl = $id('goalTrainingTarget');
+    const mindfulEl = $id('goalMindfulTarget');
+    const checkinTarget = Math.min(7, Math.max(1, parseInt(checkinEl ? checkinEl.value : '7', 10) || 7));
+    const trainingTarget = Math.min(14, Math.max(1, parseInt(trainingEl ? trainingEl.value : '3', 10) || 3));
+    const mindfulTarget = Math.min(600, Math.max(10, parseInt(mindfulEl ? mindfulEl.value : '60', 10) || 60));
+    const goals = { checkinTarget, trainingTarget, mindfulTarget };
+    serverData.goals = goals;
+    persist('/api/data/goals', goals);
+    refreshGoalsUI();
+  }
+  window.saveGoalsFromInputs = saveGoalsFromInputs;
+
+  function refreshGoalsUI(){
+    if(!currentUserEmail) return;
+    const goals = getGoals(currentUserEmail);
+    ifEl('goalCheckinTarget', el => el.value = goals.checkinTarget);
+    ifEl('goalTrainingTarget', el => el.value = goals.trainingTarget);
+    ifEl('goalMindfulTarget', el => el.value = goals.mindfulTarget);
+
+    const weekAgo = Date.now() - 7*24*60*60*1000;
+    const checkins = getCheckins(currentUserEmail);
+    const checkinDays = new Set(checkins.filter(e => e.ts >= weekAgo).map(e => new Date(e.ts).toDateString())).size;
+    const weekWorkouts = getWorkouts(currentUserEmail).filter(e => e.ts >= weekAgo);
+    const workouts = weekWorkouts.length;
+    const mindfulMinutes = weekWorkouts.filter(e => MINDFUL_CATEGORIES.includes(e.category)).reduce((s,e)=>s+e.minutes,0);
+
+    const checkinPct = Math.min(100, Math.round((checkinDays / goals.checkinTarget) * 100));
+    const trainingPct = Math.min(100, Math.round((workouts / goals.trainingTarget) * 100));
+    const mindfulPct = Math.min(100, Math.round((mindfulMinutes / goals.mindfulTarget) * 100));
+
+    ifEl('goalCheckinBar', el => el.style.width = checkinPct + '%');
+    ifEl('goalCheckinPct', el => el.textContent = checkinPct + '%');
+    ifEl('goalCheckinProgress', el => el.textContent = checkinDays + ' of ' + goals.checkinTarget + ' this week');
+
+    ifEl('goalTrainingBar', el => el.style.width = trainingPct + '%');
+    ifEl('goalTrainingPct', el => el.textContent = trainingPct + '%');
+    ifEl('goalTrainingProgress', el => el.textContent = workouts + ' of ' + goals.trainingTarget + ' this week');
+
+    ifEl('goalMindfulBar', el => el.style.width = mindfulPct + '%');
+    ifEl('goalMindfulPct', el => el.textContent = mindfulPct + '%');
+    ifEl('goalMindfulProgress', el => el.textContent = mindfulMinutes + ' of ' + goals.mindfulTarget + ' this week');
+
+    const streak = computeStreak(checkins);
+    ifEl('goalsStreakLabel', el => el.textContent = streak + '-day check-in streak');
+
+    renderAchievements(checkins, getWorkouts(currentUserEmail), { checkinPct, trainingPct, mindfulPct });
+  }
+  window.refreshGoalsUI = refreshGoalsUI;
+
+  const ACHIEVEMENTS = [
+    { id:'first_checkin', name:'First Check-in', icon:'M12 3l1.8 4.8L19 9l-4.5 3.2L15.8 18 12 15l-3.8 3 1.3-5.8L5 9l5.2-1.2L12 3z', test:(c,w,streak)=>c.length>=1, progress:(c,w,streak)=>Math.min(c.length,1)+'/1' },
+    { id:'streak_7',      name:'7-Day Streak',    icon:'M13 2 3 14h7l-1 8 10-12h-7l1-8z',                 test:(c,w,streak)=>streak>=7,  progress:(c,w,streak)=>Math.min(streak,7)+'/7' },
+    { id:'streak_30',     name:'30-Day Streak',   icon:'M13 2 3 14h7l-1 8 10-12h-7l1-8z',                 test:(c,w,streak)=>streak>=30, progress:(c,w,streak)=>Math.min(streak,30)+'/30' },
+    { id:'checkins_25',   name:'Consistent',      icon:'M5 4.5A2.5 2.5 0 017.5 2H18a1 1 0 011 1v17a1 1 0 01-1 1H7.5A2.5 2.5 0 015 18.5v-14z', test:(c,w,streak)=>c.length>=25, progress:(c,w,streak)=>Math.min(c.length,25)+'/25' },
+    { id:'journalist',    name:'Journalist',      icon:'M8 7h8M8 11h8M8 15h5',                             test:(c,w,streak)=>c.filter(e=>e.note).length>=10, progress:(c,w,streak)=>Math.min(c.filter(e=>e.note).length,10)+'/10' },
+    { id:'first_session', name:'First Session',   icon:'M4 12h16M4 12a2 2 0 100-4 2 2 0 000 4zM20 12a2 2 0 100-4 2 2 0 000 4z', test:(c,w,streak)=>w.length>=1, progress:(c,w,streak)=>Math.min(w.length,1)+'/1' },
+    { id:'sessions_10',   name:'10 Sessions',     icon:'M4 12h16M4 12a2 2 0 100-4 2 2 0 000 4zM20 12a2 2 0 100-4 2 2 0 000 4z', test:(c,w,streak)=>w.length>=10, progress:(c,w,streak)=>Math.min(w.length,10)+'/10' },
+    { id:'breathwork',    name:'Breathwork Regular', icon:'M20 12.5A8.5 8.5 0 1111.5 4a6.8 6.8 0 008.5 8.5z', test:(c,w,streak)=>w.filter(e=>e.category==='Breathing').length>=5, progress:(c,w,streak)=>Math.min(w.filter(e=>e.category==='Breathing').length,5)+'/5' },
+    { id:'goal_crusher',  name:'Goal Crusher',    icon:'M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1',
+      test:(c,w,streak,goalPcts)=> !!goalPcts && goalPcts.checkinPct>=100 && goalPcts.trainingPct>=100 && goalPcts.mindfulPct>=100,
+      progress:(c,w,streak,goalPcts)=>{ const n = goalPcts ? [goalPcts.checkinPct>=100, goalPcts.trainingPct>=100, goalPcts.mindfulPct>=100].filter(Boolean).length : 0; return n+'/3'; } },
+    { id:'mindful_hour',  name:'Mindful Hour',    icon:'M12 3l1.8 4.8L19 9l-4.5 3.2L15.8 18 12 15l-3.8 3 1.3-5.8L5 9l5.2-1.2L12 3z',
+      test:(c,w)=> w.filter(e=>MINDFUL_CATEGORIES.includes(e.category)).reduce((s,e)=>s+e.minutes,0)>=60,
+      progress:(c,w)=>Math.min(w.filter(e=>MINDFUL_CATEGORIES.includes(e.category)).reduce((s,e)=>s+e.minutes,0),60)+'/60' }
+  ];
+
+  function renderAchievements(checkins, workouts, goalPcts){
+    const streak = computeStreak(checkins);
+    const grid = $id('achievementsGrid');
+    if(grid) grid.innerHTML = ACHIEVEMENTS.map(a => {
+      const unlocked = a.test(checkins, workouts, streak, goalPcts);
+      return `
+        <div class="glass rounded-2xl p-4 text-center ${unlocked ? 'card-hover' : 'opacity-50'}">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" class="mx-auto mb-2 ${unlocked ? 'text-[color:var(--g1)]' : 'text-[color:var(--text-mute)]'}"><path d="${a.icon}" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>
+          <p class="text-[12px] font-semibold">${a.name}</p>
+          <p class="text-[10.5px] text-[color:var(--text-mute)] mt-0.5 tabular">${a.progress(checkins, workouts, streak, goalPcts)}</p>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // ============ INSIGHTS ============
+  function refreshInsightsUI(){
+    if(!currentUserEmail) return;
+    const checkins = getCheckins(currentUserEmail);
+    const workouts = getWorkouts(currentUserEmail);
+    const grid = $id('insightsGrid');
+    const cards = [];
+
+    // current + longest streak
+    const streak = computeStreak(checkins);
+    cards.push({ title:'Check-in streak', body: streak > 0
+      ? `You're on a <strong>${streak}-day</strong> check-in streak. Keep it going.`
+      : `Log a check-in today to start a new streak.` });
+
+    // average stress level
+    if(checkins.length >= 3){
+      const avg = (checkins.reduce((s,e)=>s+e.value,0) / checkins.length).toFixed(1);
+      cards.push({ title:'Average stress level', body: `Your average logged stress level is <strong>${avg}/10</strong> across ${checkins.length} check-in${checkins.length===1?'':'s'}.` });
+    } else {
+      cards.push({ title:'Average stress level', body: `Log a few more check-ins (${checkins.length}/3) to unlock this insight.` });
+    }
+
+    // best/worst weekday
+    if(checkins.length >= 7){
+      const byDay = {};
+      checkins.forEach(e => {
+        const d = new Date(e.ts).getDay();
+        (byDay[d] = byDay[d] || []).push(e.value);
+      });
+      const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+      const dayAverages = Object.keys(byDay).map(d => ({ day: days[d], avg: byDay[d].reduce((s,v)=>s+v,0)/byDay[d].length }));
+      dayAverages.sort((a,b) => a.avg - b.avg);
+      const calmest = dayAverages[0];
+      const toughest = dayAverages[dayAverages.length - 1];
+      cards.push({ title:'Calmest & toughest days', body: `<strong>${calmest.day}</strong> tends to be your calmest day, while <strong>${toughest.day}</strong> tends to run higher-stress.` });
+    } else {
+      cards.push({ title:'Calmest & toughest days', body: `Log check-ins across a full week (${checkins.length}/7 days of data) to see your weekday pattern.` });
+    }
+
+    // training vs non-training days
+    const trainingDays = new Set(workouts.map(w => new Date(w.ts).toDateString()));
+    const checkinsOnTrainingDays = checkins.filter(e => trainingDays.has(new Date(e.ts).toDateString()));
+    const checkinsOffDays = checkins.filter(e => !trainingDays.has(new Date(e.ts).toDateString()));
+    if(checkinsOnTrainingDays.length >= 2 && checkinsOffDays.length >= 2){
+      const avgOn = checkinsOnTrainingDays.reduce((s,e)=>s+e.value,0) / checkinsOnTrainingDays.length;
+      const avgOff = checkinsOffDays.reduce((s,e)=>s+e.value,0) / checkinsOffDays.length;
+      const lower = avgOn < avgOff;
+      cards.push({ title:'Training & stress', body: `On days you train, your average stress check-in is <strong>${avgOn.toFixed(1)}/10</strong> vs <strong>${avgOff.toFixed(1)}/10</strong> on non-training days — ${lower ? 'training days trend calmer.' : 'no clear calming effect yet.'}` });
+    } else {
+      cards.push({ title:'Training & stress', body: `Log check-ins on both training and non-training days to see how sessions affect your stress levels.` });
+    }
+
+    // most common tag
+    const tagCounts = {};
+    checkins.forEach(e => (e.tags||[]).forEach(t => tagCounts[t] = (tagCounts[t]||0) + 1));
+    const topTag = Object.keys(tagCounts).sort((a,b) => tagCounts[b]-tagCounts[a])[0];
+    cards.push({ title:'Most-tagged theme', body: topTag
+      ? `<strong>${topTag}</strong> is the theme you tag most often in your journal (${tagCounts[topTag]} check-in${tagCounts[topTag]===1?'':'s'}).`
+      : `Add tags to your check-ins to surface recurring themes here.` });
+
+    // total training volume
+    const totalMin = workouts.reduce((s,w)=>s+w.minutes,0);
+    cards.push({ title:'Total training logged', body: workouts.length
+      ? `You've logged <strong>${workouts.length}</strong> session${workouts.length===1?'':'s'} totaling <strong>${totalMin} min</strong> all-time.`
+      : `Start a guided session or log a workout to begin tracking your training volume.` });
+
+    grid.innerHTML = cards.map(c => `
+      <div class="glass-strong rounded-3xl p-6 card-hover">
+        <p class="text-[11px] uppercase tracking-wider text-[color:var(--text-mute)] font-semibold mb-2">${c.title}</p>
+        <p class="text-[13px] text-[color:var(--text-dim)] leading-relaxed">${c.body}</p>
+      </div>
+    `).join('');
+  }
+  window.refreshInsightsUI = refreshInsightsUI;
+
+  // ============ SHAREABLE WEEKLY SUMMARY CARD ============
+  function buildShareStats(){
+    const weekAgo = Date.now() - 7*24*60*60*1000;
+    const checkins = getCheckins(currentUserEmail);
+    const weekCheckins = checkins.filter(e => e.ts >= weekAgo);
+    const workouts = getWorkouts(currentUserEmail).filter(e => e.ts >= weekAgo);
+    const avg = weekCheckins.length ? weekCheckins.reduce((s,e)=>s+e.value,0)/weekCheckins.length : null;
+    const totalMin = workouts.reduce((s,w)=>s+w.minutes,0);
+    const streak = computeStreak(checkins);
+    const name = currentUserName || currentUserEmail;
+    const now = new Date();
+    const weekStart = new Date(now.getTime() - 6*24*60*60*1000);
+    const rangeStr = weekStart.toLocaleDateString(undefined,{month:'short',day:'numeric'}) + ' – ' + now.toLocaleDateString(undefined,{month:'short',day:'numeric'});
+    return { name, rangeStr, avg, checkinCount: weekCheckins.length, workoutCount: workouts.length, totalMin, streak };
+  }
+
+  function drawShareCard(){
+    const canvas = $id('shareCanvas');
+    if(!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const s = buildShareStats();
+
+    const bg = ctx.createLinearGradient(0,0,0,H);
+    bg.addColorStop(0, '#0b0f17'); bg.addColorStop(1, '#05070c');
+    ctx.fillStyle = bg; ctx.fillRect(0,0,W,H);
+
+    const glow = ctx.createRadialGradient(W*0.5,60,20,W*0.5,60,420);
+    glow.addColorStop(0,'rgba(44,255,166,0.18)'); glow.addColorStop(1,'rgba(44,255,166,0)');
+    ctx.fillStyle = glow; ctx.fillRect(0,0,W,H);
+
+    ctx.fillStyle = '#f3f6fb';
+    ctx.font = '700 15px Inter, sans-serif';
+    ctx.fillText('CORTISOL', 44, 64);
+    ctx.fillStyle = '#8a93a8';
+    ctx.font = '500 13px Inter, sans-serif';
+    ctx.fillText('Emotional Fitness OS', 44, 84);
+
+    // avatar initials circle, top right
+    const initialsText = initials(s.name || 'You');
+    const cx = W - 76, cy = 60, r = 30;
+    const avGrad = ctx.createLinearGradient(cx-r, cy-r, cx+r, cy+r);
+    avGrad.addColorStop(0, '#1fe07c'); avGrad.addColorStop(1, '#b6ff3c');
+    ctx.fillStyle = avGrad;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#05170f';
+    ctx.font = '800 20px Inter, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(initialsText, cx, cy+1);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+
+    ctx.fillStyle = '#f3f6fb';
+    ctx.font = '800 30px Inter, sans-serif';
+    ctx.fillText((s.name || 'Your') + "'s Week", 44, 150);
+    ctx.fillStyle = '#565f74';
+    ctx.font = '500 15px Inter, sans-serif';
+    ctx.fillText(s.rangeStr, 44, 178);
+
+    const avgColor = s.avg !== null ? moodColor(s.avg) : '#2cffa6';
+    const stats = [
+      { label: 'Avg stress', value: s.avg !== null ? s.avg.toFixed(1) + '/10' : '—', color: avgColor },
+      { label: 'Check-ins', value: String(s.checkinCount), color: '#1fe07c' },
+      { label: 'Sessions', value: String(s.workoutCount), color: '#b6ff3c' },
+      { label: 'Minutes trained', value: String(s.totalMin), color: '#2cffa6' },
+      { label: 'Current streak', value: s.streak + (s.streak===1?' day':' days'), color: '#1fe07c' }
+    ];
+
+    let y = 240;
+    stats.forEach(st => {
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(44, y+40); ctx.lineTo(W-44, y+40); ctx.stroke();
+
+      ctx.fillStyle = '#8a93a8';
+      ctx.font = '600 13px Inter, sans-serif';
+      ctx.fillText(st.label.toUpperCase(), 44, y);
+
+      ctx.fillStyle = st.color;
+      ctx.font = '800 28px Inter, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(st.value, W-44, y+2);
+      ctx.textAlign = 'left';
+
+      y += 92;
+    });
+
+    ctx.fillStyle = '#565f74';
+    ctx.font = '500 12px Inter, sans-serif';
+    ctx.fillText('Train the stress you can\u2019t see.', 44, H - 40);
+  }
+
+  function openShareCard(){
+    if(!currentUserEmail) return;
+    ifEl('shareCardModalOverlay', el => { el.classList.remove('hidden'); el.classList.add('flex'); });
+    ifEl('shareCardMsg', el => el.classList.add('hidden'));
+    ifEl('shareCardNativeBtn', el => el.classList.toggle('hidden', !(navigator.share && navigator.canShare)));
+    // draw after fonts/layout settle
+    requestAnimationFrame(() => requestAnimationFrame(drawShareCard));
+  }
+  window.openShareCard = openShareCard;
+
+  function closeShareCard(){
+    ifEl('shareCardModalOverlay', el => { el.classList.add('hidden'); el.classList.remove('flex'); });
+  }
+  window.closeShareCard = closeShareCard;
+
+  function downloadShareCard(){
+    const canvas = $id('shareCanvas');
+    if(!canvas) return;
+    const link = document.createElement('a');
+    link.download = 'cortisol-weekly-summary.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  }
+  window.downloadShareCard = downloadShareCard;
+
+  function nativeShareCard(){
+    const canvas = $id('shareCanvas');
+    const msg = $id('shareCardMsg');
+    if(!canvas) return;
+    canvas.toBlob(async (blob) => {
+      if(!blob) return;
+      const file = new File([blob], 'cortisol-weekly-summary.png', { type: 'image/png' });
+      try {
+        if(navigator.canShare && navigator.canShare({ files: [file] })){
+          await navigator.share({ files: [file], title: 'My Cortisol weekly summary' });
+        } else {
+          downloadShareCard();
+        }
+      } catch(e){
+        // user cancelled the share sheet — no error needed
+      }
+    }, 'image/png');
+  }
+  window.nativeShareCard = nativeShareCard;
+
+  async function copyShareCardText(){
+    const s = buildShareStats();
+    const text = `My Cortisol week (${s.rangeStr}): avg stress ${s.avg !== null ? s.avg.toFixed(1) + '/10' : 'n/a'}, ${s.checkinCount} check-ins, ${s.workoutCount} training sessions (${s.totalMin} min), ${s.streak}-day streak.`;
+    const msg = $id('shareCardMsg');
+    if(!msg) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      msg.textContent = 'Copied to clipboard.';
+      msg.className = 'text-[11px] mt-2 text-center text-[color:var(--g1)]';
+    } catch(e){
+      msg.textContent = text;
+      msg.className = 'text-[11px] mt-2 text-center text-[color:var(--text-dim)]';
+    }
+    msg.classList.remove('hidden');
+  }
+  window.copyShareCardText = copyShareCardText;
+
+  renderCheckinTagPicker();
+  (function initStressSliderFill(){
+    const slider = $id('checkinSlider');
+    if(slider) updateCheckinValue(slider.value);
+  })();
+
+  // ============ CHECK-IN REMINDER ============
+  let reminderInterval = null;
+  let reminderFiredDate = null;
+
+  function getReminderPref(email){
+    return serverData.reminder || { enabled:false, time:'20:00' };
+  }
+
+  function loadReminderUI(){
+    if(!currentUserEmail) return;
+    const pref = getReminderPref(currentUserEmail);
+    ifEl('reminderToggle', el => el.checked = pref.enabled);
+    ifEl('reminderTime', el => el.value = pref.time);
+    ifEl('reminderNote', el => el.classList.toggle('hidden', !pref.enabled));
+    startReminderWatcher();
+  }
+
+  async function toggleReminder(){
+    const toggle = $id('reminderToggle');
+    if(!toggle) return;
+    const checked = toggle.checked;
+    if(checked && 'Notification' in window && Notification.permission === 'default'){
+      const perm = await Notification.requestPermission();
+      if(perm !== 'granted'){
+        toggle.checked = false;
+        showToast('Notifications were blocked — enable them in your browser to use reminders.');
+        return;
+      }
+    }
+    const timeElement = $id('reminderTime');
+    const time = timeElement ? timeElement.value : '20:00';
+    serverData.reminder = { enabled: checked, time };
+    persist('/api/data/reminders', serverData.reminder);
+    ifEl('reminderNote', el => el.classList.toggle('hidden', !checked));
+    showToast(checked ? 'Reminder set for ' + time + '.' : 'Reminder turned off.');
+  }
+  window.toggleReminder = toggleReminder;
+
+  function saveReminderTime(){
+    const toggle = $id('reminderToggle');
+    const enabled = toggle ? toggle.checked : false;
+    const timeElement = $id('reminderTime');
+    const time = timeElement ? timeElement.value : '20:00';
+    serverData.reminder = { enabled, time };
+    persist('/api/data/reminders', serverData.reminder);
+    if(enabled) showToast('Reminder set for ' + time + '.');
+  }
+  window.saveReminderTime = saveReminderTime;
+
+  function startReminderWatcher(){
+    clearInterval(reminderInterval);
+    reminderFiredDate = null;
+    reminderInterval = setInterval(()=>{
+      if(!currentUserEmail) return;
+      const pref = getReminderPref(currentUserEmail);
+      if(!pref.enabled) return;
+      const now = new Date();
+      const nowStr = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+      const todayStr = now.toDateString();
+      if(nowStr === pref.time && reminderFiredDate !== todayStr){
+        reminderFiredDate = todayStr;
+        const entries = getCheckins(currentUserEmail);
+        if(entries[0] && sameDay(entries[0].ts, Date.now())) return; // already checked in today
+        if('Notification' in window && Notification.permission === 'granted'){
+          new Notification('Cortisol check-in', { body: "How's your stress level right now? Log a quick check-in." });
+        } else {
+          showToast("It's check-in time — how are you feeling?");
+        }
+      }
+    }, 20000);
+  }
+
+  // ring animation
+  const ringTargets = { stress: 0.79, recovery: 0.74, sleep: 0.90 };
+  const ringEls = {
+    stress: $id('ringStress'),
+    recovery: $id('ringRecovery'),
+    sleep: $id('ringSleep')
+  };
+  let ringsAnimated = false;
+  function animateRings(){
+    if(ringsAnimated) return;
+    ringsAnimated = true;
+    Object.keys(ringEls).forEach(key=>{
+      const el = ringEls[key];
+      if(!el) return;
+      const c = parseFloat(el.getAttribute('stroke-dasharray'));
+      const offset = c * (1 - ringTargets[key]);
+      requestAnimationFrame(()=>{ el.style.strokeDashoffset = offset; });
+    });
+  }
+
+  safeQueryAll('.ringlegend').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      safeQueryAll('.ringlegend').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      const key = btn.dataset.ring;
+      Object.keys(ringEls).forEach(k=>{
+        const ringEl = ringEls[k];
+        if(ringEl) ringEl.style.opacity = (k === key) ? '1' : '0.28';
+      });
+    });
+  });
+
+  // sidebar + subnav pills — switch between real dashboard panels
+  safeQueryAll('.sidenav, .subpill').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const panel = btn.dataset.panel;
+      safeQueryAll('.sidenav, .subpill').forEach(b=>{
+        b.classList.toggle('active', b.dataset.panel === panel);
+      });
+      safeQueryAll('.dashpanel').forEach(p=>{
+        p.classList.toggle('hidden', p.id !== 'panel-' + panel);
+      });
+      if(panel === 'overview') requestAnimationFrame(animateRings);
+      if(panel === 'journal') refreshJournalUI();
+      if(panel === 'goals') refreshGoalsUI();
+      if(panel === 'insights') refreshInsightsUI();
+    });
+  });
+
+  // tooltip rows: tap-to-toggle for touch, hover for desktop (CSS handles hover)
+  safeQueryAll('.rowgroup').forEach(row=>{
+    row.addEventListener('click', ()=>{
+      const wasOpen = row.classList.contains('tip-open');
+      safeQueryAll('.rowgroup').forEach(r=>r.classList.remove('tip-open'));
+      if(!wasOpen) row.classList.add('tip-open');
+    });
+  });
+
+  // restore a previous session (if any) on page load
+  restoreSession();
+})();
+</script>
+</body>
+</html>

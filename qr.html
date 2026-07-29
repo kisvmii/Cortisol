@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cortisol QR Code</title>
+  <style>
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      background: linear-gradient(135deg, #05070c 0%, #0b0f17 100%);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: #f3f6fb;
+    }
+    .container {
+      text-align: center;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 40px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+    }
+    h1 {
+      margin-top: 0;
+      font-size: 28px;
+      margin-bottom: 10px;
+    }
+    .subtitle {
+      color: #8a93a8;
+      margin-bottom: 30px;
+      font-size: 14px;
+    }
+    .qr-box {
+      background: white;
+      padding: 20px;
+      border-radius: 15px;
+      display: inline-block;
+      margin-bottom: 20px;
+    }
+    .qr-box img {
+      display: block;
+      width: 300px;
+      height: 300px;
+    }
+    .url {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-family: monospace;
+      font-size: 12px;
+      word-break: break-all;
+      margin-top: 15px;
+      color: #2cffa6;
+    }
+    .ip-warning {
+      background: rgba(255, 193, 7, 0.15);
+      border: 1px solid rgba(255, 193, 7, 0.3);
+      padding: 15px;
+      border-radius: 10px;
+      margin-top: 20px;
+      font-size: 13px;
+      text-align: left;
+      color: #ffc107;
+    }
+    .ip-input-group {
+      display: flex;
+      gap: 10px;
+      margin-top: 15px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    input[type="text"] {
+      padding: 10px 15px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.1);
+      color: white;
+      font-family: monospace;
+      font-size: 13px;
+      min-width: 150px;
+    }
+    input[type="text"]::placeholder {
+      color: rgba(255, 255, 255, 0.5);
+    }
+    button {
+      padding: 10px 20px;
+      border-radius: 8px;
+      border: none;
+      background: #2cffa6;
+      color: #05070c;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 13px;
+      transition: background 0.3s;
+    }
+    button:hover {
+      background: #1fd4a0;
+    }
+    .instructions {
+      background: rgba(255, 255, 255, 0.05);
+      padding: 15px;
+      border-radius: 10px;
+      margin-top: 15px;
+      font-size: 12px;
+      text-align: left;
+      color: #c0c5ce;
+      border-left: 3px solid #2cffa6;
+    }
+    .instructions h4 {
+      margin-top: 0;
+      color: #2cffa6;
+    }
+    .instructions ol {
+      margin: 10px 0;
+      padding-left: 20px;
+    }
+    .instructions li {
+      margin: 5px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Cortisol</h1>
+    <p class="subtitle">Scan to visit the app</p>
+    <div class="qr-box">
+      <img id="qrCode" src="" alt="QR Code" />
+    </div>
+    <div class="url" id="urlDisplay"></div>
+    
+    <div id="localhostWarning" class="ip-warning" style="display: none;">
+      ⚠️ <strong>Cannot scan from phone:</strong> You're using localhost, which only works on this computer. Your phone needs your computer's network IP address to scan this QR code.
+    </div>
+
+    <div id="ipInputSection" style="display: none;">
+      <div class="instructions">
+        <h4>📱 How to scan from your phone:</h4>
+        <ol>
+          <li><strong>Windows:</strong> Open Command Prompt and type: <code style="background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 3px;">ipconfig</code> then look for "IPv4 Address" (usually 192.168.x.x)</li>
+          <li><strong>Mac/Linux:</strong> Open Terminal and type: <code style="background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 3px;">ifconfig</code> or <code style="background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 3px;">ip addr</code></li>
+          <li>Enter your IP below and the QR code will update:</li>
+        </ol>
+      </div>
+      <div class="ip-input-group">
+        <input type="text" id="ipInput" placeholder="e.g., 192.168.1.100" />
+        <button onclick="updateQRWithIP()">Generate QR for Phone</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Get the URL from query parameter or use default
+    const urlParam = new URLSearchParams(window.location.search).get('url');
+    let siteUrl = urlParam || window.location.origin + '/cortisol/public/index.html';
+    
+    // Check if using localhost
+    const isLocalhost = window.location.hostname === '127.0.0.1' || 
+                        window.location.hostname === 'localhost';
+    
+    // Show warning if localhost
+    if (isLocalhost && !urlParam) {
+      document.getElementById('localhostWarning').style.display = 'block';
+      document.getElementById('ipInputSection').style.display = 'block';
+    }
+
+    function generateQR(url) {
+      const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(url)}`;
+      document.getElementById('qrCode').src = qrCodeUrl;
+      document.getElementById('urlDisplay').textContent = url;
+    }
+
+    function updateQRWithIP() {
+      const ip = document.getElementById('ipInput').value.trim();
+      if (!ip) {
+        alert('Please enter your computer\'s IP address');
+        return;
+      }
+      const newUrl = `http://${ip}:5500/cortisol/public/index.html`;
+      generateQR(newUrl);
+      document.getElementById('localhostWarning').style.display = 'none';
+    }
+
+    // Allow Enter key to submit
+    document.getElementById('ipInput').addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') {
+        updateQRWithIP();
+      }
+    });
+
+    // Generate initial QR code
+    generateQR(siteUrl);
+  </script>
+</body>
+</html>
